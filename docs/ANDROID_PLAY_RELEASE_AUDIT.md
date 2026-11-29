@@ -22,7 +22,7 @@ Keep the existing upload-keystore and production secrets. Use the `play-internal
 | `K3_STAGING_FIREBASE_PROJECT_ID` | Staging project ID when configured. |
 | `K3_BUNDLETOOL_1_18_2_SHA256` | Trusted lowercase SHA-256 of Google's official [bundletool 1.18.2 JAR release asset](https://github.com/google/bundletool/releases/tag/1.18.2). |
 
-Proposed dispatch version is **7.5.0+10**. Use it only after confirming availability and that it exceeds the highest code. The CI comparison uses the protected snapshot and cannot query Play for changes after that snapshot. Build from approved `main`; download the AAB and report after successful verification. No publishing step is configured.
+Selected dispatch version is **7.5.0+11**. Use it only after confirming availability and that it exceeds the highest code. The CI comparison uses the protected snapshot and cannot query Play for changes after that snapshot. Build from approved `main`; download the AAB and report after successful verification. No publishing step is configured.
 
 ## Console and deployment checks before submission
 
