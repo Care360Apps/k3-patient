@@ -61,6 +61,19 @@ class AndroidNativeAlignmentTests(unittest.TestCase):
                 self.assertEqual(count, 1)
                 self.assertEqual(len(errors), 1)
 
+    def test_x86_64_dynamic_module_is_checked(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "fixture.aab"
+            x86 = bytearray(synthetic_arm64_elf(4096))
+            struct.pack_into("<H", x86, 18, 62)
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("base/lib/arm64-v8a/libapp.so", synthetic_arm64_elf())
+                archive.writestr("feature/lib/x86_64/libnative.so", x86)
+            count, errors = native.inspect_archive(path)
+            self.assertEqual(count, 2)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("feature/lib/x86_64/libnative.so", errors[0])
+
     def test_wrong_architecture_is_not_accepted(self):
         elf = bytearray(synthetic_arm64_elf())
         struct.pack_into("<H", elf, 18, 62)  # x86-64
