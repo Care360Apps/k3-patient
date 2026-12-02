@@ -53,6 +53,7 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
   void _retry() {
     _controller?.onCircleTapped.remove(_tap);
     _controller = null;
+    _dirty = false;
     _callbacks.clear();
     setState(() {
       _generation++;
@@ -93,15 +94,16 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
     _dirty = true;
     if (!_ready || _busy || !mounted) return;
     _busy = true;
+    final generation = _generation;
     try {
-      while (_dirty && mounted) {
+      while (_dirty && mounted && generation == _generation && !_failed) {
         _dirty = false;
         final controller = _controller!;
         final pins = List<NearbyMapPin>.of(widget.pins);
         _callbacks.clear();
-        await controller.clearCircles();
+        await controller.clearCircles().timeout(const Duration(seconds: 10));
         for (final pin in pins) {
-          if (!mounted || _dirty) break;
+          if (!mounted || _dirty || _failed || generation != _generation) break;
           if (!pin.latitude.isFinite ||
               !pin.longitude.isFinite ||
               pin.latitude.abs() > 90 ||
@@ -115,14 +117,21 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
               circleStrokeColor: '#FFFFFF',
               circleStrokeWidth: 2,
             ),
-          );
-          if (mounted && !_dirty) _callbacks[circle.id] = pin;
+          ).timeout(const Duration(seconds: 10));
+          if (mounted && !_dirty && !_failed && generation == _generation) {
+            _callbacks[circle.id] = pin;
+          }
         }
       }
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      if (mounted && generation == _generation) {
+        setState(() => _failed = true);
+      }
     } finally {
       _busy = false;
+      if (mounted && _ready && !_failed && _dirty) {
+        unawaited(_sync());
+      }
     }
   }
 
@@ -184,7 +193,7 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
           children: [
             const Text('Map unavailable.', textAlign: TextAlign.center),
             TextButton(
-              onPressed: _busy ? null : _retry,
+              onPressed: _retry,
               child: const Text('Retry map'),
             ),
           ],
@@ -197,7 +206,11 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
           key: ValueKey(generation),
           styleString: MapLibreConfiguration.style,
           myLocationEnabled: widget.showDeviceLocation,
-          onMapClick: (_, point) => widget.onMapTap?.call(point),
+          onMapClick: (_, point) {
+            if (mounted && generation == _generation && _ready && !_failed) {
+              widget.onMapTap?.call(point);
+            }
+          },
           initialCameraPosition: ml.CameraPosition(
             target: ml.LatLng(widget.latitude, widget.longitude),
             zoom: widget.zoom,
@@ -214,7 +227,22 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
             _sync();
           },
         ),
-        if (!_ready) const Center(child: CircularProgressIndicator()),
+        if (!_ready)
+          const Positioned.fill(
+            child: ColoredBox(
+              color: Colors.white,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 12),
+                    Text('Loading map…'),
+                  ],
+                ),
+              ),
+            ),
+          ),
         if (_ready && widget.showRecenter)
           Positioned(
             top: 12,
