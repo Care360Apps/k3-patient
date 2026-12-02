@@ -80,6 +80,21 @@ def prepare(platform: str, source: Path, target: Path, api_url: str,
     if any(not vals[k] for k in ("K3_FIREBASE_API_KEY", "K3_FIREBASE_APP_ID",
                                "K3_FIREBASE_SENDER_ID", "K3_FIREBASE_PROJECT_ID")):
         raise ValueError("Firebase client configuration is incomplete")
+    notice_url = os.environ.get("K3_WORKFORCE_PRIVACY_NOTICE_URL", "").strip()
+    notice_version = os.environ.get("K3_WORKFORCE_PRIVACY_NOTICE_VERSION", "").strip()
+    required = os.environ.get("K3_REQUIRE_WORKFORCE_NOTICE") == "true"
+    if required or notice_url or notice_version:
+        u = urlsplit(notice_url)
+        host = (u.hostname or "").lower()
+        if (u.scheme != "https" or
+                not (host == "care360apps.com" or host.endswith(".care360apps.com")) or
+                u.port not in (None, 443) or u.username is not None or
+                u.password is not None or u.query or u.fragment or
+                not u.path.strip("/") or
+                not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", notice_version)):
+            raise ValueError("Approved Workforce notice URL and version required")
+        vals["K3_WORKFORCE_PRIVACY_NOTICE_URL"] = notice_url
+        vals["K3_WORKFORCE_PRIVACY_NOTICE_VERSION"] = notice_version
     vals["K3_API_BASE_URL"] = api_url
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():
