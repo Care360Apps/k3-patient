@@ -379,10 +379,11 @@ class _BookAppointmentState extends State<BookAppointment> {
   Widget _sectionCard(double width, {required Widget child}) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(width * 0.045),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Palette.white,
-        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFDCE8E6)),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
             color: Palette.black.withOpacity(0.04),
@@ -397,9 +398,9 @@ class _BookAppointmentState extends State<BookAppointment> {
 
   TextStyle _sectionTitleStyle(double width) {
     return TextStyle(
-      fontSize: width * 0.042,
+      fontSize: 16,
       color: Palette.dark_blue,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
     );
   }
 
@@ -412,7 +413,7 @@ class _BookAppointmentState extends State<BookAppointment> {
     final size = MediaQuery.of(context).size;
     return GestureDetector(
       onTap: () {
-        FocusScope.of(context).requestFocus(new FocusNode());
+        FocusScope.of(context).unfocus();
       },
       child: Scaffold(
         backgroundColor: Palette.dark_white,
@@ -447,9 +448,10 @@ class _BookAppointmentState extends State<BookAppointment> {
                         right: width * 0.02,
                         left: width * 0.02,
                       ),
-                      child: GestureDetector(
-                        child: Icon(Icons.arrow_back_ios),
-                        onTap: () {
+                      child: IconButton(
+                        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                        icon: const Icon(Icons.arrow_back_ios, size: 20),
+                        onPressed: () {
                           if (_currentStep == 0) Navigator.pop(context);
                           if (_currentStep == 1) cancel();
                           if (_currentStep == 2) cancel();
@@ -529,8 +531,10 @@ class _BookAppointmentState extends State<BookAppointment> {
                                     color: Palette.blue.withOpacity(0.2),
                                   ),
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
+                                child: Wrap(
+                                  spacing: 4,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
                                       getTranslated(
