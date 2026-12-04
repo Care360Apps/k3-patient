@@ -32,6 +32,7 @@ class _WorkforceAccessScreenState extends State<WorkforceAccessScreen> {
   bool _adult = false;
   bool _terms = false;
   bool _busy = false;
+  bool _hidePassword = true;
   String? _message;
 
   @override
@@ -124,16 +125,25 @@ class _WorkforceAccessScreenState extends State<WorkforceAccessScreen> {
       appBar: AppBar(
         title: Text(isCandidate ? 'Join Workforce' : 'Employer registration'),
       ),
+      backgroundColor: const Color(0xFFF5F8F7),
       body: SafeArea(
         child: Form(
           key: _form,
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const Icon(
-                Icons.verified_user_outlined,
-                color: workforceTeal,
-                size: 42,
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(color: workforceNavy, borderRadius: BorderRadius.circular(20)),
+                child: const Column(children: [
+                  Icon(Icons.verified_user_outlined, color: Color(0xFFBDEAE0), size: 36),
+                  SizedBox(height: 8),
+                  Text('CARE360 WORKFORCE', textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                  SizedBox(height: 5),
+                  Text('Independent recruitment account', textAlign: TextAlign.center,
+                    style: TextStyle(color: Color(0xFFD9F3EE))),
+                ]),
               ),
               const SizedBox(height: 12),
               Text(
@@ -201,14 +211,21 @@ class _WorkforceAccessScreenState extends State<WorkforceAccessScreen> {
               TextFormField(
                 key: const Key('workforce-password'),
                 controller: _password,
-                obscureText: true,
+                obscureText: _hidePassword,
+                enableSuggestions: false,
+                autocorrect: false,
                 autofillHints: [
                   _registering
                       ? AutofillHints.newPassword
                       : AutofillHints.password,
                 ],
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Password (12+ characters)',
+                  suffixIcon: IconButton(
+                    tooltip: _hidePassword ? 'Show password' : 'Hide password',
+                    onPressed: _busy ? null : () => setState(() => _hidePassword = !_hidePassword),
+                    icon: Icon(_hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                  ),
                 ),
                 validator: (v) => (v?.length ?? 0) < 12
                     ? 'Enter at least 12 characters'
@@ -245,11 +262,11 @@ class _WorkforceAccessScreenState extends State<WorkforceAccessScreen> {
               ],
               if (_message != null) ...[
                 const SizedBox(height: 12),
-                Text(
+                Semantics(liveRegion: true, child: Text(
                   _message!,
                   key: const Key('workforce-message'),
                   style: const TextStyle(color: workforceNavy, height: 1.4),
-                ),
+                )),
               ],
               const SizedBox(height: 20),
               ElevatedButton(
@@ -279,6 +296,10 @@ class _WorkforceAccessScreenState extends State<WorkforceAccessScreen> {
                     ? null
                     : () => setState(() {
                         _registering = !_registering;
+                        _password.clear();
+                        _hidePassword = true;
+                        _adult = false;
+                        _terms = false;
                         _message = null;
                       }),
                 child: Text(
