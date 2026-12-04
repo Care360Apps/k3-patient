@@ -304,10 +304,53 @@ class _MedicinePaymentState extends State<MedicinePayment> {
     Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => AllPharamacy()), ModalRoute.withName('/'));
   }
 
+  Future<String> _readRecoveryState() async {
+    final attempt = _pending;
+    if (attempt == null || !_sameUser()) throw StateError('Account changed');
+    final response = await RetroApi().dioData().postUri(
+      _base.resolve('medicine_checkout_status'),
+      data: {
+        'order_request_id': attempt['order_request_id'],
+        'expected_total': attempt['expected_total'],
+        'payment_type': attempt['payment_type'],
+        if (attempt['payment_token'] != null) 'payment_token': attempt['payment_token'],
+      },
+    );
+    final data = response.data;
+    if (data is! Map || data['success'] != true || data['data'] is! Map || !_sameUser()) {
+      throw const FormatException('Recovery state unavailable');
+    }
+    return (data['data'] as Map)['state']?.toString() ?? 'unknown';
+  }
+
   Future<void> _retryConfirmation() async {
     if (_busy || _pending == null) return;
     setState(() => _busy = true);
-    try { await _confirmExisting(); }
+    try {
+      final state = await _readRecoveryState();
+      switch (state) {
+        case 'order_confirmed':
+        case 'payment_verified':
+        case 'cod_unconfirmed':
+          await _confirmExisting();
+          break;
+        case 'payment_pending':
+          _notice('Your payment is still pending. Check the same reference again later; do not pay again.');
+          break;
+        case 'payment_failed':
+        case 'payment_abandoned':
+          _notice('The gateway reports an unsuccessful or incomplete payment. Contact support to reconcile this attempt before making another payment.');
+          break;
+        case 'payment_reversed':
+          _notice('The gateway reports a reversed payment. Contact support to confirm the refund or reversal before starting another order.');
+          break;
+        case 'payment_already_used':
+          _notice('This payment reference has already been used. Check your orders or contact support. Do not pay again.');
+          break;
+        default:
+          _notice('Payment status is unavailable. Keep your existing reference and check again or contact support.');
+      }
+    }
     catch (_) { _notice('Order is not confirmed. Do not pay again. Contact support with your existing payment reference if confirmation continues to fail.'); }
     finally { if (mounted) setState(() => _busy = false); }
   }
@@ -333,7 +376,7 @@ class _MedicinePaymentState extends State<MedicinePayment> {
         Text('Order request: ${_pending!['order_request_id']}'),
         if (_pending!['payment_token'] != null) SelectableText('Payment reference: ${_pending!['payment_token']}'),
         const SizedBox(height:12),
-        FilledButton(onPressed:_busy?null:_retryConfirmation,child:const Text('Retry order confirmation')),
+        FilledButton(onPressed:_busy?null:_retryConfirmation,child:const Text('Check payment and retry order confirmation')),
       ] else if (_ready) ...[
         const SizedBox(height:16),
         const Text('Delivery',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
