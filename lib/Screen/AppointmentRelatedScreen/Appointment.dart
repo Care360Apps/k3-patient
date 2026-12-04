@@ -166,7 +166,7 @@ class _AppointmentState extends State<Appointment> with SingleTickerProviderStat
                             Text(
                               doctorName,
                               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Palette.dark_blue),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                             if (treatmentName != null && treatmentName.isNotEmpty) ...[
@@ -206,15 +206,15 @@ class _AppointmentState extends State<Appointment> with SingleTickerProviderStat
                 Container(height: 1, color: Palette.dash_line),
                 Padding(
                   padding: EdgeInsets.fromLTRB(16, 12, 16, 14),
-                  child: Row(
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Expanded(
-                        child: _infoChip(
-                          icon: Icons.calendar_today_rounded,
-                          label: '$date  $time',
-                        ),
+                      _infoChip(
+                        icon: Icons.calendar_today_rounded,
+                        label: '$date  $time',
                       ),
-                      SizedBox(width: 10),
                       Container(
                         padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
@@ -262,7 +262,6 @@ class _AppointmentState extends State<Appointment> with SingleTickerProviderStat
             child: Text(
               label,
               style: TextStyle(fontSize: 12, color: Palette.dark_blue, fontWeight: FontWeight.w600),
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -643,6 +642,11 @@ class _AppointmentState extends State<Appointment> with SingleTickerProviderStat
                       getTranslated(context, AppString.appointment_title).toString(),
                       style: TextStyle(fontSize: 18, color: Palette.dark_blue, fontWeight: FontWeight.bold),
                     ),
+                    actions: [IconButton(
+                      tooltip: 'Refresh appointments',
+                      onPressed: loading || _cancelling ? null : callApiAppointment,
+                      icon: const Icon(Icons.refresh_rounded),
+                    )],
                     pinned: true,
                     floating: true,
                     snap: true,
@@ -657,6 +661,8 @@ class _AppointmentState extends State<Appointment> with SingleTickerProviderStat
                           borderRadius: BorderRadius.circular(30),
                         ),
                         child: TabBar(
+                          isScrollable: width < 360 || MediaQuery.textScalerOf(context).scale(14) > 18,
+                          labelPadding: const EdgeInsets.symmetric(horizontal: 12),
                           labelColor: Palette.white,
                           unselectedLabelColor: Palette.dark_blue,
                           indicatorSize: TabBarIndicatorSize.tab,
