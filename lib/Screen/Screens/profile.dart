@@ -30,6 +30,7 @@ class Profile extends StatefulWidget {
 
 class _ProfileState extends State<Profile> {
   bool loading = false;
+  bool _profileLoaded = false;
 
   List<String> gender = ['MALE', 'FEMALE'];
   String? _selectGender;
@@ -60,6 +61,15 @@ class _ProfileState extends State<Profile> {
   void initState() {
     super.initState();
     callApiUserProfile();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phoneCode.dispose();
+    _phoneNo.dispose();
+    _dateOfBirth.dispose();
+    super.dispose();
   }
 
   @override
@@ -94,7 +104,7 @@ class _ProfileState extends State<Profile> {
         ),
         body: GestureDetector(
           onTap: () {
-            FocusScope.of(context).requestFocus(new FocusNode());
+            FocusScope.of(context).unfocus();
           },
           child: SingleChildScrollView(
             child: Column(
@@ -192,7 +202,7 @@ class _ProfileState extends State<Profile> {
                               textAlignVertical: TextAlignVertical.bottom,
                               style: TextStyle(fontSize: 16, color: Palette.dark_blue, fontWeight: FontWeight.bold),
                               controller: _name,
-                              inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[a-zA-Z0-9]'))],
+                              autofillHints: const [AutofillHints.name],
                               decoration: InputDecoration(
                                 hintText: getTranslated(context, AppString.profile_name_hint).toString(),
                                 hintStyle: TextStyle(
@@ -225,7 +235,7 @@ class _ProfileState extends State<Profile> {
                                   style: TextStyle(fontSize: 16, color: Palette.dark_blue, fontWeight: FontWeight.bold),
                                   controller: _phoneCode,
                                   decoration: InputDecoration(
-                                    hintText: '+91',
+                                    hintText: '+234',
                                     hintStyle: TextStyle(
                                       fontSize: 16,
                                       color: Palette.dark_grey1,
@@ -376,9 +386,9 @@ class _ProfileState extends State<Profile> {
                 color: Palette.white,
               ),
             ),
-            onPressed: () {
-              if (_formKey.currentState!.validate()) {
-                if (_name.text.isEmpty) {
+            onPressed: loading || !_profileLoaded ? null : () {
+              if (_formKey.currentState?.validate() == true) {
+                if (_name.text.trim().isEmpty) {
                   Fluttertoast.showToast(
                     msg: getTranslated(context, AppString.profile_name_validator).toString(),
                   );
@@ -400,32 +410,39 @@ class _ProfileState extends State<Profile> {
   }
 
   Future<BaseModel<UserDetail>> callApiUserProfile() async {
-    UserDetail response;
-    setState(() {
-      loading = true;
-    });
+    if (!mounted || loading) return BaseModel<UserDetail>();
+    setState(() { loading = true; _profileLoaded = false; });
     try {
-      response = await RestClient(RetroApi().dioData()).userDetailRequest();
+      final response = await RestClient(RetroApi().dioData()).userDetailRequest()
+          .timeout(const Duration(seconds: 30));
+      if (!mounted) return BaseModel<UserDetail>()..data = response;
+      if (response.id == null) throw StateError('Profile unavailable');
+      final parsedDate = DateTime.tryParse(response.dob ?? '');
+      final profileGender = response.gender?.toUpperCase();
       setState(() {
-        loading = false;
-        _name.text = response.name!;
-        _phoneCode.text = response.phoneCode!;
-        _phoneNo.text = response.phone!;
+        _name.text = response.name ?? '';
+        _phoneCode.text = response.phoneCode ?? '';
+        _phoneNo.text = response.phone ?? '';
         selectDate = response.dob;
-        _selectGender = response.gender!.toUpperCase();
+        _selectGender = gender.contains(profileGender) ? profileGender : null;
         image = response.fullImage;
         email = response.email;
-        newDateUser = DateUtil().formattedDate(DateTime.parse(selectDate!));
+        newDateUser = parsedDate == null ? '' : DateUtil().formattedDate(parsedDate);
         _dateOfBirth.text = newDateUser;
+        _profileLoaded = true;
       });
-    } catch (error, stacktrace) {
-      setState(() {
-        loading = false;
-      });
-      print("Exception occur: $error stackTrace: $stacktrace");
-      return BaseModel()..setException(ServerError.withError(error: error));
+      return BaseModel<UserDetail>()..data = response;
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: const Text('Unable to load your profile.'),
+          action: SnackBarAction(label: 'Retry', onPressed: callApiUserProfile),
+        ));
+      }
+      return BaseModel<UserDetail>()..setException(ServerError.withError(error: error));
+    } finally {
+      if (mounted) setState(() => loading = false);
     }
-    return BaseModel()..data = response;
   }
 
   _selectDate(BuildContext context) async {
@@ -435,7 +452,7 @@ class _ProfileState extends State<Profile> {
       firstDate: DateTime(1950, 1),
       lastDate: DateTime.now(),
     );
-    if (newSelectedDate != null) {
+    if (mounted && newSelectedDate != null) {
       _selectedDate = newSelectedDate;
       _dateOfBirth
         ..text = DateFormat('dd-MM-yyyy').format(_selectedDate!)
@@ -446,50 +463,39 @@ class _ProfileState extends State<Profile> {
   }
 
   Future<BaseModel<UpdateProfile>> callApiUpdateProfile() async {
-    UpdateProfile response;
-    if (_selectedDate != null) {
-      temp = '$_selectedDate';
-    } else {
-      temp = '$selectDate';
+    if (!mounted || loading || !_profileLoaded) return BaseModel<UpdateProfile>();
+    final date = _selectedDate ?? DateTime.tryParse(selectDate ?? '');
+    if (date == null || date.isAfter(DateTime.now())) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select a valid date of birth.')));
+      return BaseModel<UpdateProfile>();
     }
-    newDateApiPass = DateUtilForPass().formattedDate(DateTime.parse(temp));
-    Map<String, dynamic> body = {
-      "name": _name.text,
+    newDateApiPass = DateUtilForPass().formattedDate(date);
+    final body = <String, dynamic>{
+      "name": _name.text.trim(),
       "phone_code": _phoneCode.text,
       "phone": _phoneNo.text,
       "dob": newDateApiPass,
       "gender": _selectGender,
       "language": Preferences.current_language_code,
     };
-    setState(() {
-      loading = true;
-    });
+    setState(() => loading = true);
     try {
-      response = await RestClient(RetroApi().dioData()).updateProfileRequest(body);
-      setState(() {
-        if (response.success == true) {
-          setState(() {
-            loading = false;
-            SharedPreferenceHelper.setString(FirestoreConstants.nickname, _name.text);
-            Fluttertoast.showToast(
-              msg: '${response.msg}',
-              toastLength: Toast.LENGTH_SHORT,
-              gravity: ToastGravity.BOTTOM,
-              backgroundColor: Palette.blue,
-              textColor: Palette.white,
-            );
-            Navigator.pushNamed(context, 'Home');
-          });
-        }
-      });
-    } catch (error, stacktrace) {
-      setState(() {
-        loading = false;
-      });
-      print("Exception occur: $error stackTrace: $stacktrace");
-      return BaseModel()..setException(ServerError.withError(error: error));
+      final response = await RestClient(RetroApi().dioData()).updateProfileRequest(body);
+      if (!mounted) return BaseModel<UpdateProfile>()..data = response;
+      if (response.success == true) {
+        SharedPreferenceHelper.setString(FirestoreConstants.nickname, _name.text.trim());
+        Fluttertoast.showToast(msg: 'Profile saved.');
+        Navigator.pushNamed(context, 'Home');
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile update was not confirmed. Please try again.')));
+      }
+      return BaseModel<UpdateProfile>()..data = response;
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile update could not be confirmed.')));
+      return BaseModel<UpdateProfile>()..setException(ServerError.withError(error: error));
+    } finally {
+      if (mounted) setState(() => loading = false);
     }
-    return BaseModel()..data = response;
   }
 
   Future<BaseModel<UpdateUserImage>> callApiUpdateImage() async {
@@ -502,6 +508,7 @@ class _ProfileState extends State<Profile> {
     });
     try {
       response = await RestClient(RetroApi().dioData()).updateUserImageRequest(body);
+      if (!mounted) return BaseModel<UpdateUserImage>()..data = response;
       setState(() {
         loading = false;
         if (response.success == true) {
@@ -519,11 +526,8 @@ class _ProfileState extends State<Profile> {
           });
         }
       });
-    } catch (error, stacktrace) {
-      setState(() {
-        loading = false;
-      });
-      print("Exception occur: $error stackTrace: $stacktrace");
+    } catch (error) {
+      if (mounted) setState(() { loading = false; });
       return BaseModel()..setException(ServerError.withError(error: error));
     }
     return BaseModel()..data = response;
@@ -531,6 +535,7 @@ class _ProfileState extends State<Profile> {
 
   void _proImgFromGallery() async {
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+    if (!mounted) return;
     setState(
       () {
         if (pickedFile != null) {
@@ -548,6 +553,7 @@ class _ProfileState extends State<Profile> {
 
   void _proImgFromCamera() async {
     final pickedFile = await picker.pickImage(source: ImageSource.camera);
+    if (!mounted) return;
     setState(() {
       if (pickedFile != null) {
         SharedPreferenceHelper.setString(Preferences.image, pickedFile.path);
