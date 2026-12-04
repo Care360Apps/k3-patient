@@ -157,8 +157,9 @@ class _MedicinePaymentState extends State<MedicinePayment> {
   // RazorPay Clear //
   @override
   void dispose() {
-    super.dispose();
+    _offerController.dispose();
     _razorpay.clear();
+    super.dispose();
   }
 
   Future initFun() async {
@@ -274,6 +275,22 @@ class _MedicinePaymentState extends State<MedicinePayment> {
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
             child: Column(
               children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    gradient: const LinearGradient(colors: [Color(0xFF123E4D), Color(0xFF12666A)]),
+                  ),
+                  child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(Icons.shopping_bag_outlined, color: Color(0xFFBDEAE0), size: 30),
+                    SizedBox(height: 10),
+                    Text('Medicine checkout', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+                    SizedBox(height: 6),
+                    Text('Review delivery, charges and payment method before continuing.', style: TextStyle(color: Colors.white, height: 1.4)),
+                  ]),
+                ),
                 // Delivery type card
                 Container(
                   width: double.infinity,
@@ -699,14 +716,18 @@ class _MedicinePaymentState extends State<MedicinePayment> {
           ),
         ),
       ),
-      bottomNavigationBar: Container(
-        height: 50,
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: ElevatedButton(
           child: Text(
             getTranslated(context, AppString.bookAppointment_pay_button).toString(),
             // 'Pay'
           ),
-          onPressed: () async {
+          onPressed: loading || _paystackSubmitting || _payment == null ? null : () async {
+            if (listData.isEmpty) {
+              Fluttertoast.showToast(msg: 'Your cart is unavailable. Return to the cart and review it.');
+              return;
+            }
             if (deliveryType == 'Home') {
               if (address != null && address != "N_A") {
                 if (_payment!.index == 0) {
@@ -802,14 +823,14 @@ class _MedicinePaymentState extends State<MedicinePayment> {
   bool _paystackSubmitting = false;
   Future<void> _payWithPaystack() async {
     if (_paystackSubmitting) return;
-    _paystackSubmitting = true;
+    setState(() => _paystackSubmitting = true);
     try {
       final reference = await Care360PaystackCheckout.start(context, amount: payAmount);
       if (!mounted || reference == null) return;
       paymentType = 'PayStack';
       _paymentToken = reference;
       await callApiBookMedicine();
-    } finally { _paystackSubmitting = false; }
+    } finally { if (mounted) setState(() => _paystackSubmitting = false); }
   }
 
   Future<BaseModel<DetailSetting>> _detailSetting() async {
@@ -861,7 +882,7 @@ class _MedicinePaymentState extends State<MedicinePayment> {
         title: title,
         value: value,
         groupValue: _payment,
-        onChanged: (SingingCharacterPayment? newValue) {
+        onChanged: loading || _paystackSubmitting ? null : (SingingCharacterPayment? newValue) {
           setState(() {
             _payment = newValue;
             isPaymentClicked = true;
@@ -917,7 +938,8 @@ class _MedicinePaymentState extends State<MedicinePayment> {
   }
 
   Future<BaseModel<CommonResponse>> callApiBookMedicine() async {
-    String fileName = prescriptionFilePath!.split('/').last;
+    final prescriptionPath = prescriptionFilePath ?? '';
+    final fileName = prescriptionPath.split('/').last;
     CommonResponse response;
     Map<String, dynamic> body = {};
     body['pharmacy_id'] = pharmacyId;
@@ -929,8 +951,8 @@ class _MedicinePaymentState extends State<MedicinePayment> {
     body["shipping_at"] = deliveryType;
     body["address_id"] = deliveryType == 'Pharmacy' ? "" : addressId;
     body["delivery_charge"] = deliveryType == 'Pharmacy' ? 0 : strFinalDeliveryCharge;
-    if (prescriptionFilePath != "") {
-      body["pdf"] = MultipartFile.fromFileSync(prescriptionFilePath!, filename: fileName);
+    if (prescriptionPath.isNotEmpty) {
+      body["pdf"] = MultipartFile.fromFileSync(prescriptionPath, filename: fileName);
     }
     try {
       setState(() {
