@@ -15,7 +15,13 @@ void main() {
     expect(source, contains("attempt['prescription_upload_id'] = key"));
     expect(source.indexOf('await _stagePrescription(attempt)'), lessThan(source.indexOf('Care360PaystackCheckout.start(')));
     expect(source, contains("quote['secure_prescription_ready'] != true"));
-    expect(source, contains('Retry order confirmation'));
+    expect(source, contains('Check payment and retry order confirmation'));
+    expect(source, contains("resolve('medicine_checkout_status')"));
+    expect(source, contains("case 'payment_verified':"));
+    expect(source, contains("case 'payment_pending':"));
+    final retry = source.split('Future<void> _retryConfirmation()')[1].split('@override')[0];
+    expect(retry, isNot(contains('Care360PaystackCheckout.start')));
+    expect(retry, isNot(contains('_storage.delete')));
     expect(source, contains("resolve('book_medicine')"));
     expect(helper.indexOf('await beforeOpen(session.reference)'), lessThan(helper.indexOf('Navigator.of(context).push<String>')));
   });
