@@ -105,6 +105,7 @@ class Care360WorkforceLanding extends StatefulWidget {
 class _Care360WorkforceLandingState extends State<Care360WorkforceLanding> {
   bool _serverOpen = false;
   bool _checked = false;
+  bool _checking = false;
 
   @override
   void initState() {
@@ -117,9 +118,18 @@ class _Care360WorkforceLandingState extends State<Care360WorkforceLanding> {
       _checked = true;
       return;
     }
-    final available = await (widget.api ?? WorkforceApi()).applicationsOpen();
+    if (_checking || !mounted) return;
+    setState(() { _checking = true; _serverOpen = false; _checked = false; });
+    var available = false;
+    try {
+      available = await (widget.api ?? WorkforceApi()).applicationsOpen()
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      // Fail closed when availability cannot be verified.
+    }
     if (mounted) {
       setState(() {
+        _checking = false;
         _checked = true;
         _serverOpen = available;
       });
@@ -178,7 +188,15 @@ class _Care360WorkforceLandingState extends State<Care360WorkforceLanding> {
   Widget build(BuildContext context) {
     final open = widget.pilotEnabled && _serverOpen && _checked;
     return Scaffold(
-      appBar: AppBar(title: const Text('Care360 Workforce')),
+      backgroundColor: const Color(0xFFF5F8F7),
+      appBar: AppBar(
+        title: const Text('Care360 Workforce'),
+        actions: [IconButton(
+          tooltip: 'Check recruitment availability',
+          onPressed: widget.pilotEnabled && !_checking ? _loadPilotAvailability : null,
+          icon: const Icon(Icons.refresh_rounded),
+        )],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -216,6 +234,12 @@ class _Care360WorkforceLandingState extends State<Care360WorkforceLanding> {
               ),
             ),
             const SizedBox(height: 14),
+            if (open)
+              const ListTile(
+                leading: Icon(Icons.check_circle_outline, color: workforceTeal),
+                title: Text('Applications are open'),
+                subtitle: Text('Verification and recruitment privacy requirements still apply.'),
+              ),
             if (!open)
               Card(
                 child: Padding(
@@ -357,7 +381,11 @@ class _Care360WorkforceLandingState extends State<Care360WorkforceLanding> {
   }) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(17),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: Color(0xFFDCE8E6)),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key(keyName),
         onTap: onTap,
