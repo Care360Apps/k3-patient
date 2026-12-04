@@ -4,9 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../model/course_model.dart';
 import 'course_loader.dart';
 
-const _ink = Color(0xFF14233E),
-    _blue = Color(0xFF4256E9),
-    _paper = Color(0xFFF3F5FC);
+const _ink = Color(0xFF123E4D),
+    _blue = Color(0xFF087D76),
+    _paper = Color(0xFFF5F8F7);
 typedef CourseLoader = Future<List<CourseData>> Function();
 typedef CourseOpener = Future<bool> Function(Uri uri);
 
@@ -99,18 +99,21 @@ class _TrainsCatalogueState extends State<TrainsCatalogue>
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(20),
           children: [
-            const Text(
-              'Build your next skill',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: _ink,
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: const LinearGradient(colors: [_ink, Color(0xFF12666A)]),
               ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Explore CNU and SpeakOut courses. Apply directly with the provider.',
-              style: TextStyle(fontSize: 16, height: 1.4, color: _ink),
+              child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(Icons.school_outlined, color: Color(0xFFBDEAE0), size: 32),
+                SizedBox(height: 12),
+                Text('CARE360 TRAINS', style: TextStyle(color: Color(0xFFBDEAE0), fontWeight: FontWeight.w800, letterSpacing: 1)),
+                SizedBox(height: 8),
+                Text('Build your next skill', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white)),
+                SizedBox(height: 8),
+                Text('Explore CNU and SpeakOut courses. Apply directly with the provider.', style: TextStyle(fontSize: 16, height: 1.4, color: Colors.white)),
+              ]),
             ),
             const SizedBox(height: 20),
             TextField(
@@ -143,6 +146,14 @@ class _TrainsCatalogueState extends State<TrainsCatalogue>
               ],
             ),
             const SizedBox(height: 20),
+            if (!_loading && !_failed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Semantics(liveRegion: true, child: Text(
+                  '${rows.length} matching courses',
+                  style: const TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                )),
+              ),
             if (_loading && _courses.isNotEmpty)
               const LinearProgressIndicator(),
             if (_failed && _courses.isNotEmpty)
@@ -312,7 +323,7 @@ class CourseCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const placeholder = ColoredBox(
-      color: Color(0xFFE5EAFE),
+      color: Color(0xFFDDF2EC),
       child: Center(child: Icon(Icons.school_outlined, size: 52, color: _blue)),
     );
     final uri = Uri.tryParse(url ?? '');
