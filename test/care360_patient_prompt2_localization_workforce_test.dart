@@ -50,7 +50,9 @@ void main() {
     final code = File('lib/brand/care360_patient_service_grid.dart')
         .readAsStringSync();
     expect(code, contains('care360NavigationText(context,'));
-    expect(code, contains('maxLines: 2'));
+    // Cards now use natural-height content rather than truncating translated labels.
+    expect(code, contains('return Wrap('));
+    expect(code, isNot(contains('TextOverflow.ellipsis')));
   });
 
   Widget appFor(String code) => MaterialApp(
@@ -103,8 +105,11 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
-        body: SingleChildScrollView(
-          child: Care360PatientServiceGrid(onOpen: (_) {}),
+        body: MediaQuery(
+          data: const MediaQueryData(size: Size(320, 650), textScaler: TextScaler.linear(2)),
+          child: SingleChildScrollView(
+            child: Care360PatientServiceGrid(onOpen: (_) {}),
+          ),
         ),
       ),
     ));
