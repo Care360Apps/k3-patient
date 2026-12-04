@@ -24,10 +24,13 @@ class Setting extends StatefulWidget {
 
 class _SettingState extends State<Setting> {
   bool loading = false;
+  bool _notificationRequestBusy = false;
 
   Future<void> _requestNotifications() async {
     // The OS prompt is shown only after a patient deliberately taps Settings.
     // Notification delivery must never be a condition of logging in or booking.
+    if (_notificationRequestBusy || !mounted) return;
+    setState(() => _notificationRequestBusy = true);
     try {
       if (!OneSignal.Notifications.permission) {
         await OneSignal.Notifications.requestPermission(true);
@@ -43,6 +46,8 @@ class _SettingState extends State<Setting> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Notification settings are unavailable right now.'),
       ));
+    } finally {
+      if (mounted) setState(() => _notificationRequestBusy = false);
     }
   }
 
@@ -93,7 +98,8 @@ class _SettingState extends State<Setting> {
                 Container(
                   decoration: BoxDecoration(
                     color: Palette.white,
-                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFDCE8E6)),
+                    borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
                         color: Palette.black.withOpacity(0.06),
@@ -106,12 +112,12 @@ class _SettingState extends State<Setting> {
                     children: [
                       ListTile(
                         key: const Key('patient-enable-notifications'),
-                        onTap: _requestNotifications,
+                        onTap: _notificationRequestBusy ? null : _requestNotifications,
                         leading: Icon(Icons.notifications_active_outlined, color: Palette.blue),
                         title: Text('Enable appointment notifications',
                           style: TextStyle(fontSize: 15, color: Palette.dark_blue,
                             fontWeight: FontWeight.w600)),
-                        subtitle: const Text('Optional reminders and updates about your care.'),
+                        subtitle: Text(_notificationRequestBusy ? 'Checking notification permission…' : 'Optional reminders and updates about your care.'),
                         trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Palette.dark_grey),
                       ),
                       Divider(height: 1, thickness: 1, color: Palette.dark_white),
@@ -146,7 +152,7 @@ class _SettingState extends State<Setting> {
                         leading: Icon(Icons.delete_outline, color: Palette.red),
                         title: Text(
                           getTranslated(context, AppString.deleteAccount).toString(),
-                          style: TextStyle(fontSize: 15, color: Palette.dark_blue, fontWeight: FontWeight.w600),
+                          style: TextStyle(fontSize: 15, color: Palette.red, fontWeight: FontWeight.w600),
                         ),
                         trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Palette.dark_grey),
                       ),
