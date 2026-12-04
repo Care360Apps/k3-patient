@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/maplibre-compatibility.yml'
+      - 'lib/nearby/maplibre_*.dart'
+      - 'test/patient_map_recovery_contract_test.dart'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'android/**'
 permissions:
   contents: read
 jobs:
@@ -28,4 +33,5 @@ jobs:
       - run: python3 tools/k3_v1_embedding_scan.py
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: python3 tools/k3_rewrite_generated_url.py
+      - run: flutter test test/patient_map_recovery_contract_test.dart test/patient_nearby_care_map_contract_test.dart test/patient_add_address_map_fallback_test.dart
       - run: flutter build apk --debug --target-platform=android-arm64 --dart-define=K3_BUILD_ENV=staging --dart-define-from-file="$RUNNER_TEMP/k3_offline_dart_defines.json"

@@ -8,6 +8,12 @@ class MapLibreConfiguration {
     'CARE360_MAP_ATTRIBUTION',
     defaultValue: 'OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors',
   );
+  // Keep the existing dependency lock; allow a rebuild with the legacy
+  // surface renderer if device acceptance finds a TextureView regression.
+  static const androidTextureView = bool.fromEnvironment(
+    'CARE360_ANDROID_MAP_TEXTURE_VIEW',
+    defaultValue: true,
+  );
   static bool get enabled => isValid(style, attribution);
 
   static bool isValid(String style, String attribution) {
