@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -32,7 +34,7 @@ class _MedicinePaymentState extends State<MedicinePayment> {
   List<ProductModel> _cart = [];
   Map<String, dynamic>? _pending;
   Map<String, dynamic>? _quote;
-  String? _storageKey, _message;
+  String? _storageKey, _message, _prescriptionPath;
   String _delivery = 'Pharmacy', _method = 'COD';
   bool _busy = true, _ready = false, _cod = false, _paystack = false;
   bool _shipping = false;
@@ -92,6 +94,11 @@ class _MedicinePaymentState extends State<MedicinePayment> {
       if (_pharmacyId <= 0 || _cart.any((item) =>
           item.pharmacyId != _pharmacyId || (item.medicineId ?? 0) <= 0 ||
           (item.quantity ?? 0) <= 0)) throw StateError('Invalid cart');
+      final attachments = _cart.map((item) => item.prescriptionFilePath)
+          .whereType<String>().where((path) => !const ['', 'null', 'N_A'].contains(path)).toSet();
+      if (attachments.length == 1 && await File(attachments.single).exists()) {
+        _prescriptionPath = attachments.single;
+      }
       _addressId = SharedPreferenceHelper.getInt('addressId');
       _address = SharedPreferenceHelper.getString('Address') ?? '';
       final settings = await RestClient(RetroApi().dioData()).settingRequest();
@@ -139,6 +146,43 @@ class _MedicinePaymentState extends State<MedicinePayment> {
     return number;
   }
 
+  Future<void> _choosePrescription() async {
+    if (_busy || _pending != null || !_sameUser()) return;
+    setState(() => _busy = true);
+    try {
+      final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf'], allowMultiple: false);
+      if (picked == null || !mounted || !_sameUser()) return;
+      final item = picked.files.single;
+      final path = item.path;
+      if (path == null || item.size < 5 || item.size > 10 * 1024 * 1024) {
+        _notice('Choose a valid PDF no larger than 10 MB.'); return;
+      }
+      setState(() { _prescriptionPath = path; _message = null; });
+    } catch (_) { _notice('Unable to select a PDF.'); }
+    finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Future<void> _stagePrescription(Map<String, dynamic> attempt) async {
+    final path = _prescriptionPath;
+    if (path == null || !_sameUser()) throw StateError('Prescription unavailable');
+    final size = await File(path).length();
+    if (size < 5 || size > 10 * 1024 * 1024) throw const FormatException('Invalid prescription size');
+    final key = attempt['order_request_id'];
+    final reply = await RetroApi().dioData().postUri(
+      _base.resolve('medicine_prescription_stage'),
+      data: FormData.fromMap({
+        'order_request_id': key,
+        'pharmacy_id': attempt['pharmacy_id'],
+        'pdf': await MultipartFile.fromFile(path, filename: 'prescription.pdf'),
+      }),
+    );
+    final data = reply.data;
+    if (data is! Map || data['success'] != true || data['prescription_upload_id'] != key || !_sameUser()) {
+      throw StateError('Private prescription was not confirmed');
+    }
+    attempt['prescription_upload_id'] = key;
+  }
+
   Future<void> _reviewAndPay() async {
     if (_busy || !_ready || _pending != null || !_sameUser()) return;
     setState(() { _busy = true; _message = null; _quote = null; });
@@ -158,11 +202,13 @@ class _MedicinePaymentState extends State<MedicinePayment> {
       if (quote['checkout_ready'] != true || quote['shipping_at'] != _delivery) {
         throw StateError('Keyed checkout is unavailable');
       }
-      if (quote['requires_prescription'] != false ||
-          _cart.any((item) => item.prescriptionFilePath != null &&
-              !const ['', 'null', 'N_A'].contains(item.prescriptionFilePath))) {
-        _notice('This order requires a secure prescription workflow. Contact the pharmacy before paying.');
-        return;
+      if (quote['requires_prescription'] is! bool) throw const FormatException('Prescription requirement unknown');
+      if (quote['requires_prescription'] == true && _prescriptionPath == null) {
+        _notice('Select a prescription PDF before paying.'); return;
+      }
+      if ((quote['requires_prescription'] == true || _prescriptionPath != null) &&
+          quote['secure_prescription_ready'] != true) {
+        _notice('Secure prescription checkout is not yet available. No payment was started.'); return;
       }
       final subtotal = _money(quote['items_total']);
       final delivery = _money(quote['delivery_charge']);
@@ -198,6 +244,8 @@ class _MedicinePaymentState extends State<MedicinePayment> {
         'expected_total': total.toStringAsFixed(2),
         'payment_type': _method,
       };
+      if (_prescriptionPath != null) await _stagePrescription(attempt);
+      if (!mounted || !_sameUser()) return;
       if (_method == 'PAYSTACK') {
         final reference = await Care360PaystackCheckout.start(
           context, amount: total,
@@ -295,6 +343,16 @@ class _MedicinePaymentState extends State<MedicinePayment> {
           SharedPreferenceHelper.setString('isWhere','MedicinePayment');
           Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>ShowLocation()));
         }),
+        const Divider(),
+        const Text('Prescription',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+        ListTile(
+          leading: const Icon(Icons.picture_as_pdf_outlined),
+          title: Text(_prescriptionPath == null ? 'Attach prescription PDF if required' : 'Prescription PDF selected'),
+          subtitle: const Text('Private upload before payment. The assigned pharmacy reviews it.'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _busy ? null : _choosePrescription,
+        ),
+        if (_prescriptionPath != null) TextButton(onPressed: _busy ? null : () => setState(() => _prescriptionPath = null), child: const Text('Remove selected PDF')),
         const Divider(),
         const Text('Payment',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
         if (_paystack) RadioListTile<String>(title:const Text('Paystack — card or transfer when available'),value:'PAYSTACK',groupValue:_method,onChanged:_busy?null:(v)=>setState(()=>_method=v!)),
