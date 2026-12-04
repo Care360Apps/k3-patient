@@ -11,6 +11,10 @@ void main() {
     expect(source, contains('expected_total'));
     expect(source, contains('FlutterSecureStorage'));
     expect(source, contains('beforeOpen:'));
+    expect(source, contains("resolve('medicine_prescription_stage')"));
+    expect(source, contains("attempt['prescription_upload_id'] = key"));
+    expect(source.indexOf('await _stagePrescription(attempt)'), lessThan(source.indexOf('Care360PaystackCheckout.start(')));
+    expect(source, contains("quote['secure_prescription_ready'] != true"));
     expect(source, contains('Retry order confirmation'));
     expect(source, contains("resolve('book_medicine')"));
     expect(helper.indexOf('await beforeOpen(session.reference)'), lessThan(helper.indexOf('Navigator.of(context).push<String>')));
