@@ -54,6 +54,7 @@ class _SettingState extends State<Setting> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF5F8F7),
       appBar: AppBar(
         elevation: 0,
         leading: IconButton(
@@ -85,6 +86,25 @@ class _SettingState extends State<Setting> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  gradient: const LinearGradient(colors: [Color(0xFF123E4D), Color(0xFF12666A)]),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.manage_accounts_outlined, color: Color(0xFFBDEAE0), size: 32),
+                    SizedBox(height: 10),
+                    Text('Account & preferences', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w800)),
+                    SizedBox(height: 6),
+                    Text('Manage your Care360 account and care preferences.', style: TextStyle(color: Colors.white, height: 1.4)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
               if (SharedPreferenceHelper.getBoolean(Preferences.is_logged_in) == true) ...[
                 Text(
                   getTranslated(context, AppString.setting_title).toString(),
