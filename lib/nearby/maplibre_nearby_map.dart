@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' as ml;
 import 'maplibre_marker_adapter.dart';
 import 'maplibre_configuration.dart';
@@ -40,6 +41,11 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
   @override
   void initState() {
     super.initState();
+    // The pinned 0.27.x plugin flag selects TextureView on Android.
+    // Keep one renderer choice for all map instances; no global retry toggle.
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      ml.MapLibreMap.useHybridComposition = MapLibreConfiguration.androidTextureView;
+    }
     if (MapLibreConfiguration.enabled) _startTimeout();
   }
 
@@ -54,6 +60,7 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
     _controller?.onCircleTapped.remove(_tap);
     _controller = null;
     _dirty = false;
+    _busy = false;
     _callbacks.clear();
     setState(() {
       _generation++;
@@ -64,14 +71,17 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
   }
 
   Future<void> _recenter({bool updateZoom = false}) async {
+    final generation = _generation;
+    final controller = _controller;
+    if (!_ready || _failed || controller == null) return;
     try {
       final center = ml.LatLng(widget.latitude, widget.longitude);
       final update = updateZoom
           ? ml.CameraUpdate.newLatLngZoom(center, widget.zoom)
           : ml.CameraUpdate.newLatLng(center);
-      await _controller?.animateCamera(update);
+      await controller.animateCamera(update).timeout(const Duration(seconds: 10));
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      if (mounted && generation == _generation) setState(() => _failed = true);
     }
   }
 
@@ -92,7 +102,7 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
 
   Future<void> _sync() async {
     _dirty = true;
-    if (!_ready || _busy || !mounted) return;
+    if (!_ready || _failed || _busy || !mounted || _controller == null) return;
     _busy = true;
     final generation = _generation;
     try {
@@ -128,9 +138,11 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
         setState(() => _failed = true);
       }
     } finally {
-      _busy = false;
-      if (mounted && _ready && !_failed && _dirty) {
-        unawaited(_sync());
+      if (generation == _generation) {
+        _busy = false;
+        if (mounted && _ready && !_failed && _dirty) {
+          unawaited(_sync());
+        }
       }
     }
   }
@@ -145,7 +157,7 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
   }
 
   void _tap(ml.Circle circle) {
-    if (_busy || _dirty || !mounted) return;
+    if (_busy || _dirty || !mounted || !_ready || _failed) return;
     final pin = _callbacks[circle.id];
     if (pin == null || !widget.pins.any((p) => p.id == pin.id)) return;
     if (widget.onMapTap != null) return;
@@ -183,22 +195,54 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
 
   @override
   Widget build(BuildContext context) {
-    if (!MapLibreConfiguration.enabled) {
-      return const Center(child: Text('Map unavailable.'));
-    }
-    if (_failed)
+    if (!MapLibreConfiguration.enabled || _failed) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Map unavailable.', textAlign: TextAlign.center),
-            TextButton(
-              onPressed: _retry,
-              child: const Text('Retry map'),
-            ),
-          ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.map_outlined, size: 32),
+              const Text('Map unavailable.', textAlign: TextAlign.center),
+              if (widget.onMapTap != null)
+                const Text('Use current location or address search if available.',
+                    textAlign: TextAlign.center),
+              if (MapLibreConfiguration.enabled)
+                TextButton(onPressed: _retry, child: const Text('Retry map')),
+              if (widget.onMapTap == null && widget.pins.isNotEmpty)
+                TextButton(
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    builder: (sheet) => SafeArea(
+                      child: ListView.builder(
+                        itemCount: widget.pins.length,
+                        itemBuilder: (_, index) {
+                          final pin = widget.pins[index];
+                          return ListTile(
+                            title: Text(pin.title),
+                            subtitle: pin.subtitle == null ? null : Text(pin.subtitle!),
+                            onTap: pin.onTap == null ? null : () {
+                              Navigator.pop(sheet);
+                              if (!mounted) return;
+                              for (final current in widget.pins) {
+                                if (current.id == pin.id) {
+                                  current.onTap?.call();
+                                  break;
+                                }
+                              }
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  child: const Text('View locations as a list'),
+                ),
+            ],
+          ),
         ),
       );
+    }
     final generation = _generation;
     return Stack(
       children: [
@@ -240,6 +284,22 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
                     Text('Loading map…'),
                   ],
                 ),
+              ),
+            ),
+          ),
+        // A style-loaded callback does not prove that pixels are visible.
+        // Keep recovery accessible even if the native surface appears blank.
+        if (_ready)
+          Positioned(
+            top: 12,
+            left: 12,
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              child: IconButton(
+                tooltip: 'Reload map',
+                onPressed: _retry,
+                icon: const Icon(Icons.refresh),
               ),
             ),
           ),
