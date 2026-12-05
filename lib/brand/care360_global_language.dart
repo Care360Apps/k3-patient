@@ -125,6 +125,7 @@ class _Care360GlobalLanguageSwitchState
         button: true,
         child: IconButton(
           key: const Key('care360-language-every-screen'),
+          tooltip: 'Change language',
           icon: const Icon(
               Icons.language, color: Color(0xFF137D66), size: 23),
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
