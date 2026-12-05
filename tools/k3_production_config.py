@@ -83,6 +83,11 @@ def prepare(platform: str, source: Path, target: Path, api_url: str,
     notice_url = os.environ.get("K3_WORKFORCE_PRIVACY_NOTICE_URL", "").strip()
     notice_version = os.environ.get("K3_WORKFORCE_PRIVACY_NOTICE_VERSION", "").strip()
     required = os.environ.get("K3_REQUIRE_WORKFORCE_NOTICE") == "true"
+    workforce = os.environ.get("K3_ENABLE_WORKFORCE_IN_BUILD", "false")
+    if workforce not in ("true", "false"):
+        raise ValueError("Workforce build activation must be true or false")
+    if workforce == "true":
+        required = True
     if required or notice_url or notice_version:
         u = urlsplit(notice_url)
         host = (u.hostname or "").lower()
@@ -95,6 +100,7 @@ def prepare(platform: str, source: Path, target: Path, api_url: str,
             raise ValueError("Approved Workforce notice URL and version required")
         vals["K3_WORKFORCE_PRIVACY_NOTICE_URL"] = notice_url
         vals["K3_WORKFORCE_PRIVACY_NOTICE_VERSION"] = notice_version
+    vals["K3_WORKFORCE_PILOT"] = workforce
     vals["K3_API_BASE_URL"] = api_url
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():

@@ -78,7 +78,7 @@ class WorkforceDataUseNotice extends StatelessWidget {
                 ? 'Your name, training, qualifications and work preferences '
                       'are used to review your application. Only approved employers '
                       'may find your verified professional profile after you '
-                      'separately choose to appear in talent search.'
+                      'separately choose to share your profile with verified employers.'
                 : 'Your organization details are used for independent approval. '
                       'Only approved employers may access eligible candidate '
                       'profiles, subject to each candidate\'s separate listing consent.',

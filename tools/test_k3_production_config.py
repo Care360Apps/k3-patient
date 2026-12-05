@@ -6,6 +6,7 @@ from pathlib import Path
 import plistlib
 import tempfile
 import unittest
+from unittest.mock import patch
 
 source = Path(__file__).with_name("k3_production_config.py")
 spec = importlib.util.spec_from_file_location("k3_production_config", source)
@@ -29,6 +30,35 @@ class ProductionConfigTests(unittest.TestCase):
         for proj in ("", "care360-staging-9c90a", "care360-test", "k3-synthetic-build-invalid"):
             with self.subTest(project=proj), self.assertRaises(ValueError):
                 production.verify_production_project(proj, "care360-staging-9c90a")
+
+    def test_workforce_release_flag_requires_notice_and_is_emitted(self):
+        with tempfile.TemporaryDirectory() as d:
+            source = Path(d) / "google-services.json"
+            source.write_text(json.dumps({
+                "project_info": {"project_id": "care360production", "project_number": "12345678"},
+                "client": [{"client_info": {"mobilesdk_app_id": "1:123:android:1",
+                            "android_client_info": {"package_name": "com.cnu.patient"}},
+                            "api_key": [{"current_key": "fake-for-unit-testing"}]}],
+            }))
+            api = "https://api.care360apps.com/api/"
+            with patch.dict("os.environ", {"K3_ENABLE_WORKFORCE_IN_BUILD": "true",
+                    "K3_WORKFORCE_PRIVACY_NOTICE_URL": "", "K3_WORKFORCE_PRIVACY_NOTICE_VERSION": ""}):
+                with self.assertRaises(ValueError):
+                    production.prepare("android", source, Path(d) / "blocked.json", api, "care360production")
+            with patch.dict("os.environ", {"K3_ENABLE_WORKFORCE_IN_BUILD": "true",
+                    "K3_WORKFORCE_PRIVACY_NOTICE_URL": "https://care360apps.com/recruitment-privacy",
+                    "K3_WORKFORCE_PRIVACY_NOTICE_VERSION": "synthetic-v1"}):
+                target = Path(d) / "enabled.json"
+                production.prepare("android", source, target, api, "care360production")
+                vals = json.loads(target.read_text())
+                self.assertEqual(vals["K3_WORKFORCE_PILOT"], "true")
+                self.assertEqual(vals["K3_WORKFORCE_PRIVACY_NOTICE_VERSION"], "synthetic-v1")
+            with patch.dict("os.environ", {"K3_ENABLE_WORKFORCE_IN_BUILD": "false",
+                    "K3_REQUIRE_WORKFORCE_NOTICE": "false",
+                    "K3_WORKFORCE_PRIVACY_NOTICE_URL": "", "K3_WORKFORCE_PRIVACY_NOTICE_VERSION": ""}):
+                target = Path(d) / "disabled.json"
+                production.prepare("android", source, target, api, "care360production")
+                self.assertEqual(json.loads(target.read_text())["K3_WORKFORCE_PILOT"], "false")
 
     def test_android_config_uses_exact_patient_app(self):
         with tempfile.TemporaryDirectory() as d:
