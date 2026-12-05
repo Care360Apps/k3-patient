@@ -1,1208 +1,410 @@
-import '../../payments/care360_paystack_checkout.dart';
 import 'dart:convert';
 import 'dart:io';
-import 'package:doctro_patient/const/preference.dart';
+import 'package:file_picker/file_picker.dart';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:doctro_patient/Chat/loading_view.dart';
-import 'package:flutter_stripe/flutter_stripe.dart';
-import 'package:fluttertoast/fluttertoast.dart';
-import 'package:flutterwave_standard/flutterwave.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:modal_progress_hud_nsn/modal_progress_hud_nsn.dart';
-import 'package:provider/provider.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
-import '../../model/common_response.dart';
-import '../MedicineAndPharmacy/AllPharamacy.dart';
-import '../AppointmentRelatedScreen/Bookappointment.dart';
-import '../Location/Showlocation.dart';
-import 'PaypalPaymentScreen.dart';
-import '../../api/retrofit_Api.dart';
+
+import '../../api/apis.dart';
 import '../../api/network_api.dart';
-import 'package:dio/dio.dart';
+import '../../api/retrofit_Api.dart';
+import '../../const/preference.dart';
 import '../../const/prefConstatnt.dart';
 import '../../database/db_service.dart';
 import '../../models/data_model.dart';
-import '../../api/base_model.dart';
-import '../../api/server_error.dart';
-import '../../const/Palette.dart';
-import '../../const/app_string.dart';
-import '../../localization/localization_constant.dart';
-import '../../model/detail_setting_model.dart';
-import '../../model/pharmacys_details_model.dart';
-import '../../model/apply_offer_model.dart';
-import 'medicines_stripe_services.dart';
-
-enum SingingCharacter { Pharmacy, Home }
-
-enum SingingCharacterPayment { Paypal, Razorpay, Stripe, FlutterWave, PayStack, COD }
+import '../../payments/care360_paystack_checkout.dart';
+import '../Location/Showlocation.dart';
+import '../MedicineAndPharmacy/AllPharamacy.dart';
 
 class MedicinePayment extends StatefulWidget {
   @override
-  _MedicinePaymentState createState() => _MedicinePaymentState();
+  State<MedicinePayment> createState() => _MedicinePaymentState();
 }
 
 class _MedicinePaymentState extends State<MedicinePayment> {
-  TextEditingController _offerController = TextEditingController();
-
-  final GlobalKey<FormState> _offerFormKey = GlobalKey<FormState>();
-
-  bool isPaymentClicked = false;
-
-  SingingCharacter? _character = SingingCharacter.Pharmacy;
-  SingingCharacterPayment? _payment;
-
-  late var str;
-  var parts;
-  String? deliveryType = "Pharmacy";
-  var startPart;
-
-  var strPayment;
-  var partsPayment;
-  String? paymentType = 'COD';
-  var startPartPayment;
-
-  //Discount //
-  String discountType = "";
-  int? isFlat = 0;
-  int? flatDiscount = 0;
-  int? discount = 0;
-  int? minDiscount = 0;
-  DateTime? todayDate;
-
-  late int deliveryDistance;
-
-  ProductModel? model;
-  late DBService dbService;
-
-  String? address = "";
-  int addressId = 0;
-
-  String? businessName = "";
-  String? logo = "";
-  String? razorpayKey = "";
-  int? cod = 0;
-  int? stripe = 0;
-  int? paypal = 0;
-  int? razor = 0;
-  int? flutterWave = 0;
-  int? payStack = 0;
-
-  bool loading = false;
-
-  String isWhere = "";
-  String? userLat = "";
-  String? userLang = "";
-
-  int? userCharges;
-  int? isShipping;
-  String? pharmacyLat;
-  String? pharmacyLong;
-
-  // Razorpay //
-  late Razorpay _razorpay;
-
-  // FlutterWave //
-  final String txRef = "";
-  final String amount = "";
-
-  String? _paymentToken = "";
-
-  String? userPhoneNo = "";
-  String? userEmail = "";
-
-  List<String?> minValue = [];
-  List<String?> maxValue = [];
-  List<String?> charges = [];
-
-  int payAmount = 0;
-  int grandTotal = 0;
-  dynamic discountGrandTotal = 0;
-  dynamic newGrandTotal = 0;
-  int pharmacyId = 0;
-  String? prescriptionFilePath = "";
-  List<Map<String, dynamic>> medicine = [];
-
-  double prAmount = 0;
-
-  List<DeliveryChargesModel> listDeliveryCharge = [];
-  String? strFinalDeliveryCharge = '';
-
-  int? charge;
-  List<Map> listData = [];
+  static const _storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  );
+  final _db = DBService();
+  final _base = Uri.parse(Apis.baseUrl);
+  List<ProductModel> _cart = [];
+  Map<String, dynamic>? _pending;
+  Map<String, dynamic>? _quote;
+  String? _storageKey, _message, _prescriptionPath;
+  String _delivery = 'Pharmacy', _method = 'COD';
+  bool _busy = true, _ready = false, _cod = false, _paystack = false;
+  bool _shipping = false;
+  int _userId = 0, _pharmacyId = 0, _addressId = 0;
+  String _address = '';
 
   @override
   void initState() {
     super.initState();
-    dbService = new DBService();
-    model = new ProductModel();
-    getBookedData();
-    initFun();
-    _getAddress();
-    _detailSetting();
-
-    todayDate = DateTime.now();
-
-    // RazorPay //
-    _razorpay = Razorpay();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
-
-    Stripe.publishableKey = SharedPreferenceHelper.getString(Preferences.stripe_public_key)!;
+    _load();
   }
 
-  // RazorPay Clear //
-  @override
-  void dispose() {
-    _offerController.dispose();
-    _razorpay.clear();
-    super.dispose();
+  void _notice(String value) {
+    if (mounted) setState(() => _message = value);
   }
 
-  Future initFun() async {
-    await callApiPharamacyDetail();
-  }
+  bool _sameUser() => _userId > 0 &&
+      SharedPreferenceHelper.getInt(Preferences.userId) == _userId;
 
-  getBookedData() async {
-    grandTotal = SharedPreferenceHelper.getInt('grandTotal');
-    pharmacyId = SharedPreferenceHelper.getInt('pharmacyIdCart');
-    prescriptionFilePath = SharedPreferenceHelper.getString('prescriptionFilePath');
-    _character = isShipping == 1 ? SingingCharacter.Home : SingingCharacter.Pharmacy;
-    deliveryType = isShipping == 1 ? "Home" : "Pharmacy";
-    getSavedInfo();
-  }
-
-  getSavedInfo() async {
-    SharedPreferences pref = await SharedPreferences.getInstance();
-    var myFavList = json.decode(pref.getString('myFavList')!);
-    for (int i = 0; i < myFavList.length; i++) {
-      listData.add({
-        "id": myFavList[i]["id"],
-        "price": myFavList[i]["price"],
-        "qty": myFavList[i]["qty"],
-      });
+  void _checkApi() {
+    final local = kDebugMode && _base.scheme == 'http' &&
+        const ['localhost', '127.0.0.1', '::1'].contains(_base.host);
+    if ((!local && _base.scheme != 'https') || _base.userInfo.isNotEmpty ||
+        _base.host.isEmpty || !_base.path.endsWith('/api/') ||
+        _base.hasQuery || _base.hasFragment) {
+      throw const FormatException('Invalid checkout configuration');
     }
   }
 
-  _getAddress() async {
-    setState(
-      () {
-        address = (SharedPreferenceHelper.getString('Address'));
-        addressId = (SharedPreferenceHelper.getInt('addressId'));
-        userLat = SharedPreferenceHelper.getString('lat');
-        userLang = SharedPreferenceHelper.getString('lang');
-        //user data
-        userPhoneNo = SharedPreferenceHelper.getString('phone_no');
-        userEmail = SharedPreferenceHelper.getString('email');
+  Future<void> _load() async {
+    try {
+      _checkApi();
+      _userId = SharedPreferenceHelper.getInt(Preferences.userId);
+      final token = await SharedPreferenceHelper.getSecureString(Preferences.auth_token);
+      if (!_sameUser() || token == null || token.isEmpty) {
+        throw StateError('Account unavailable');
+      }
+      _storageKey = 'care360.medicine.pending.v1.${_base.toString()}.$_userId';
+      final saved = await _storage.read(key: _storageKey!);
+      if (saved != null) {
+        final data = jsonDecode(saved);
+        if (data is! Map<String, dynamic> || data['order_request_id'] is! String ||
+            data['expected_total'] is! String ||
+            !const ['COD', 'PAYSTACK'].contains(data['payment_type']) ||
+            (data['payment_type'] == 'PAYSTACK' &&
+                (data['payment_token'] is! String || (data['payment_token'] as String).isEmpty))) {
+          throw const FormatException('Pending order unavailable');
+        }
+        _pending = data;
+        _ready = true;
+        _notice('An earlier checkout needs confirmation. Retry order confirmation only; do not pay again.');
+        return;
+      }
+      _cart = await _db.getProducts();
+      if (_cart.isEmpty) throw StateError('Cart unavailable');
+      _pharmacyId = _cart.first.pharmacyId ?? 0;
+      if (_pharmacyId <= 0 || _cart.any((item) =>
+          item.pharmacyId != _pharmacyId || (item.medicineId ?? 0) <= 0 ||
+          (item.quantity ?? 0) <= 0)) throw StateError('Invalid cart');
+      final attachments = _cart.map((item) => item.prescriptionFilePath)
+          .whereType<String>().where((path) => !const ['', 'null', 'N_A'].contains(path)).toSet();
+      if (attachments.length == 1 && await File(attachments.single).exists()) {
+        _prescriptionPath = attachments.single;
+      }
+      _addressId = SharedPreferenceHelper.getInt('addressId');
+      _address = SharedPreferenceHelper.getString('Address') ?? '';
+      final settings = await RestClient(RetroApi().dioData()).settingRequest();
+      final pharmacy = await RestClient(RetroApi().dioData()).pharmacyDetailRequest(_pharmacyId);
+      if (settings.success != true || pharmacy.success != true ||
+          !_sameUser()) throw StateError('Checkout unavailable');
+      _cod = settings.data?.cod == 1;
+      _paystack = settings.data?.payStack == 1;
+      _shipping = pharmacy.data?.isShipping == 1;
+      _method = _paystack ? 'PAYSTACK' : 'COD';
+      _ready = true;
+    } catch (_) {
+      _notice('Checkout information is unavailable. Return to your cart or contact support if you already paid.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Map<String, dynamic> _cartPayload() => {
+    'pharmacy_id': _pharmacyId,
+    'medicines': jsonEncode(_cart.map((item) => {
+      'id': item.medicineId, 'qty': item.quantity,
+    }).toList()),
+    'shipping_at': _delivery,
+    if (_delivery == 'Home') 'address_id': _addressId,
+  };
+
+  Future<void> _persist(Map<String, dynamic> data) async {
+    if (!_sameUser() || _storageKey == null) throw StateError('Account changed');
+    final serialized = jsonEncode(data);
+    await _storage.write(key: _storageKey!, value: serialized);
+    if (await _storage.read(key: _storageKey!) != serialized) {
+      throw StateError('Unable to preserve order');
+    }
+    if (mounted) setState(() => _pending = data);
+    else _pending = data;
+  }
+
+  double _money(dynamic value) {
+    final number = double.tryParse(value.toString());
+    if (number == null || !number.isFinite || number < 0 ||
+        number > 10000000 || ((number * 100) - (number * 100).round()).abs() > 0.001) {
+      throw const FormatException('Invalid quote amount');
+    }
+    return number;
+  }
+
+  Future<void> _choosePrescription() async {
+    if (_busy || _pending != null || !_sameUser()) return;
+    setState(() => _busy = true);
+    try {
+      final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf'], allowMultiple: false);
+      if (picked == null || !mounted || !_sameUser()) return;
+      final item = picked.files.single;
+      final path = item.path;
+      if (path == null || item.size < 5 || item.size > 10 * 1024 * 1024) {
+        _notice('Choose a valid PDF no larger than 10 MB.'); return;
+      }
+      setState(() { _prescriptionPath = path; _message = null; });
+    } catch (_) { _notice('Unable to select a PDF.'); }
+    finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Future<void> _stagePrescription(Map<String, dynamic> attempt) async {
+    final path = _prescriptionPath;
+    if (path == null || !_sameUser()) throw StateError('Prescription unavailable');
+    final size = await File(path).length();
+    if (size < 5 || size > 10 * 1024 * 1024) throw const FormatException('Invalid prescription size');
+    final key = attempt['order_request_id'];
+    final reply = await RetroApi().dioData().postUri(
+      _base.resolve('medicine_prescription_stage'),
+      data: FormData.fromMap({
+        'order_request_id': key,
+        'pharmacy_id': attempt['pharmacy_id'],
+        'pdf': await MultipartFile.fromFile(path, filename: 'prescription.pdf'),
+      }),
+    );
+    final data = reply.data;
+    if (data is! Map || data['success'] != true || data['prescription_upload_id'] != key || !_sameUser()) {
+      throw StateError('Private prescription was not confirmed');
+    }
+    attempt['prescription_upload_id'] = key;
+  }
+
+  Future<void> _reviewAndPay() async {
+    if (_busy || !_ready || _pending != null || !_sameUser()) return;
+    setState(() { _busy = true; _message = null; _quote = null; });
+    try {
+      if (_delivery == 'Home' && _addressId <= 0) {
+        _notice('Select a saved delivery address first.'); return;
+      }
+      final payload = _cartPayload();
+      final reply = await RetroApi().dioData().postUri(
+        _base.resolve('medicine_quote'), data: payload,
+      );
+      final body = reply.data;
+      if (body is! Map || body['success'] != true || body['data'] is! Map) {
+        throw const FormatException('No quote');
+      }
+      final quote = Map<String, dynamic>.from(body['data'] as Map);
+      if (quote['checkout_ready'] != true || quote['shipping_at'] != _delivery) {
+        throw StateError('Keyed checkout is unavailable');
+      }
+      if (quote['requires_prescription'] is! bool) throw const FormatException('Prescription requirement unknown');
+      if (quote['requires_prescription'] == true && _prescriptionPath == null) {
+        _notice('Select a prescription PDF before paying.'); return;
+      }
+      if ((quote['requires_prescription'] == true || _prescriptionPath != null) &&
+          quote['secure_prescription_ready'] != true) {
+        _notice('Secure prescription checkout is not yet available. No payment was started.'); return;
+      }
+      final subtotal = _money(quote['items_total']);
+      final delivery = _money(quote['delivery_charge']);
+      final total = _money(quote['total']);
+      final currency = quote['currency'];
+      if (currency is! String || !RegExp(r'^[A-Z]{3}$').hasMatch(currency) ||
+          ((subtotal + delivery - total) * 100).abs() > 0.001) {
+        throw const FormatException('Inconsistent quote');
+      }
+      if (_method == 'PAYSTACK' && (quote['online_checkout_ready'] != true ||
+          currency != SharedPreferenceHelper.getString(Preferences.currency_code)?.toUpperCase() ||
+          total < 1)) {
+        _notice('Verified online medicine checkout is not available. No payment was started.');
+        return;
+      }
+      if ((_method == 'COD' && !_cod) || (_method == 'PAYSTACK' && !_paystack)) return;
+      if (!mounted || !_sameUser()) return;
+      setState(() => _quote = quote);
+      final confirmed = await showDialog<bool>(context: context, builder: (context) =>
+        AlertDialog(
+          title: const Text('Confirm server quotation'),
+          content: Text('Items: $currency ${subtotal.toStringAsFixed(2)}\nDelivery: $currency ${delivery.toStringAsFixed(2)}\nTotal: $currency ${total.toStringAsFixed(2)}\n\nMedicine discounts are not currently supported.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Review later')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(_method == 'COD' ? 'Place order' : 'Continue to Paystack')),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted || !_sameUser()) return;
+      final attempt = <String, dynamic>{
+        ...payload,
+        'order_request_id': const Uuid().v4(),
+        'expected_total': total.toStringAsFixed(2),
+        'payment_type': _method,
+      };
+      if (_prescriptionPath != null) await _stagePrescription(attempt);
+      if (!mounted || !_sameUser()) return;
+      if (_method == 'PAYSTACK') {
+        final reference = await Care360PaystackCheckout.start(
+          context, amount: total,
+          beforeOpen: (reference) async {
+            await _persist({...attempt, 'payment_token': reference});
+          },
+        );
+        // A closed gateway page is not proof of failure; preserve its reference.
+        if (reference == null || !mounted || !_sameUser()) {
+          if (_pending != null) _notice('Payment status is uncertain. Confirm this existing order without paying again.');
+          return;
+        }
+        if (_pending?['payment_token'] != reference) throw StateError('Receipt mismatch');
+      } else {
+        await _persist(attempt);
+      }
+      await _confirmExisting();
+    } catch (_) {
+      _notice(_pending == null
+          ? 'Unable to prepare verified checkout. No new payment should be attempted until you review your order.'
+          : 'Order not confirmed. Keep the existing reference and retry confirmation only.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _confirmExisting() async {
+    final attempt = _pending;
+    if (attempt == null || !_sameUser()) return;
+    final response = await RetroApi().dioData().postUri(
+      _base.resolve('book_medicine'), data: Map<String,dynamic>.of(attempt),
+    );
+    final data = response.data;
+    if (data is! Map || data['success'] != true || data['order_id'] is! int ||
+        (data['order_id'] as int) <= 0) {
+      throw const FormatException('Order not confirmed');
+    }
+    if (!_sameUser()) throw StateError('Account changed');
+    // Clear only the identical cart. A changed cart must not be destroyed.
+    final current = await _db.getProducts();
+    final expected = jsonDecode(attempt['medicines'] as String) as List;
+    final actual = current.map((item) => {'id':item.medicineId,'qty':item.quantity}).toList();
+    if (current.isNotEmpty && current.every((item) => item.pharmacyId == attempt['pharmacy_id']) &&
+        jsonEncode(actual) == jsonEncode(expected)) {
+      await _db.deleteTable(current.first);
+      if ((await _db.getProducts()).isNotEmpty) throw StateError('Order confirmed; cart cleanup pending');
+      final prefs = await SharedPreferences.getInstance();
+      for (final key in ['grandTotal','strFinalDeliveryCharge','pharmacyId','pharmacyIdCart','prescriptionFilePath','myFavList']) {
+        await prefs.remove(key);
+      }
+    }
+    await _storage.delete(key: _storageKey!);
+    if (!mounted) return;
+    setState(() => _pending = null);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Order ${data['order_id']} confirmed.')));
+    Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => AllPharamacy()), ModalRoute.withName('/'));
+  }
+
+  Future<String> _readRecoveryState() async {
+    final attempt = _pending;
+    if (attempt == null || !_sameUser()) throw StateError('Account changed');
+    final response = await RetroApi().dioData().postUri(
+      _base.resolve('medicine_checkout_status'),
+      data: {
+        'order_request_id': attempt['order_request_id'],
+        'expected_total': attempt['expected_total'],
+        'payment_type': attempt['payment_type'],
+        if (attempt['payment_token'] != null) 'payment_token': attempt['payment_token'],
       },
     );
+    final data = response.data;
+    if (data is! Map || data['success'] != true || data['data'] is! Map || !_sameUser()) {
+      throw const FormatException('Recovery state unavailable');
+    }
+    return (data['data'] as Map)['state']?.toString() ?? 'unknown';
   }
 
-  getDistance() async {
-    double distanceInMeters = Geolocator.distanceBetween(double.parse(pharmacyLat!), double.parse(pharmacyLong!), double.parse(userLat!), double.parse(userLang!));
-    double deliveryKM = distanceInMeters / 1000;
-    str = "$deliveryKM";
-    parts = str.split(".");
-    deliveryDistance = int.parse(parts[0].trim());
-
-    if (isShipping == 1) {
-      String? strFinalDeliveryCharge1 = '';
-      for (int i = 0; i < listDeliveryCharge.length; i++) {
-        if (deliveryDistance >= double.parse(listDeliveryCharge[i].minValue!) && deliveryDistance <= double.parse(listDeliveryCharge[i].maxValue!)) {
-          strFinalDeliveryCharge1 = listDeliveryCharge[i].charges;
-        }
-      }
-      if (deliveryDistance < 1) {
-        strFinalDeliveryCharge = '0';
-      } else {
-        if (strFinalDeliveryCharge1 == '') {
-          var max = listDeliveryCharge.reduce((current, next) => int.parse(current.charges!) > int.parse(next.charges!) ? current : next);
-          strFinalDeliveryCharge = max.charges;
-        } else {
-          strFinalDeliveryCharge = strFinalDeliveryCharge1;
-        }
+  Future<void> _retryConfirmation() async {
+    if (_busy || _pending == null) return;
+    setState(() => _busy = true);
+    try {
+      final state = await _readRecoveryState();
+      switch (state) {
+        case 'order_confirmed':
+        case 'payment_verified':
+        case 'cod_unconfirmed':
+          await _confirmExisting();
+          break;
+        case 'payment_pending':
+          _notice('Your payment is still pending. Check the same reference again later; do not pay again.');
+          break;
+        case 'payment_failed':
+        case 'payment_abandoned':
+          _notice('The gateway reports an unsuccessful or incomplete payment. Contact support to reconcile this attempt before making another payment.');
+          break;
+        case 'payment_reversed':
+          _notice('The gateway reports a reversed payment. Contact support to confirm the refund or reversal before starting another order.');
+          break;
+        case 'payment_already_used':
+          _notice('This payment reference has already been used. Check your orders or contact support. Do not pay again.');
+          break;
+        default:
+          _notice('Payment status is unavailable. Keep your existing reference and check again or contact support.');
       }
     }
-
-    SharedPreferenceHelper.setString('strFinalDeliveryCharge', strFinalDeliveryCharge!);
-
-    if (deliveryType == "Home" && isShipping == 1) {
-      payAmount = grandTotal + int.parse(strFinalDeliveryCharge!);
-    } else {
-      payAmount = grandTotal;
-    }
+    catch (_) { _notice('Order is not confirmed. Do not pay again. Contact support with your existing payment reference if confirmation continues to fail.'); }
+    finally { if (mounted) setState(() => _busy = false); }
   }
 
   @override
-  Widget build(BuildContext context) {
-    double width;
-    double height;
-    width = MediaQuery.of(context).size.width;
-    height = MediaQuery.of(context).size.height;
-    return Scaffold(
-      backgroundColor: Palette.dark_white,
-      appBar: PreferredSize(
-        preferredSize: Size(width * 0.3, 50),
-        child: SafeArea(
-          top: true,
-          child: Container(
-            alignment: Alignment.centerLeft,
-            margin: EdgeInsets.only(left: 5, right: 5),
-            child: IconButton(
-              icon: Icon(
-                Icons.arrow_back_ios,
-                size: 25,
-              ),
-              onPressed: () {
-                Navigator.pop(context);
-              },
-            ),
-          ),
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFFF5F8F7),
+    appBar: AppBar(title: const Text('Medicine checkout')),
+    body: ListView(padding: const EdgeInsets.all(16), children: [
+      Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(color: const Color(0xFF123E4D),borderRadius: BorderRadius.circular(22)),
+        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Review your order',style: TextStyle(color: Colors.white,fontSize: 24,fontWeight: FontWeight.w800)),
+          SizedBox(height:8),
+          Text('Your total is verified by the server before payment.',style: TextStyle(color: Colors.white)),
+        ]),
+      ),
+      if (_busy) const LinearProgressIndicator(),
+      if (_message != null) Padding(padding: const EdgeInsets.all(16),child: Semantics(liveRegion:true,child:Text(_message!))),
+      if (_pending != null) ...[
+        const Text('Existing order confirmation',style: TextStyle(fontWeight: FontWeight.bold)),
+        Text('Order request: ${_pending!['order_request_id']}'),
+        if (_pending!['payment_token'] != null) SelectableText('Payment reference: ${_pending!['payment_token']}'),
+        const SizedBox(height:12),
+        FilledButton(onPressed:_busy?null:_retryConfirmation,child:const Text('Check payment and retry order confirmation')),
+      ] else if (_ready) ...[
+        const SizedBox(height:16),
+        const Text('Delivery',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+        RadioListTile<String>(title:const Text('Collect from pharmacy'),value:'Pharmacy',groupValue:_delivery,onChanged:_busy?null:(v)=>setState((){_delivery=v!;_quote=null;})),
+        if (_shipping) RadioListTile<String>(title:const Text('Home delivery'),value:'Home',groupValue:_delivery,onChanged:_busy?null:(v)=>setState((){_delivery=v!;_quote=null;})),
+        if (_delivery=='Home') ListTile(title:Text(_addressId>0?_address:'Choose saved address'),trailing:const Icon(Icons.chevron_right),onTap:_busy?null:(){
+          SharedPreferenceHelper.setString('isWhere','MedicinePayment');
+          Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>ShowLocation()));
+        }),
+        const Divider(),
+        const Text('Prescription',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+        ListTile(
+          leading: const Icon(Icons.picture_as_pdf_outlined),
+          title: Text(_prescriptionPath == null ? 'Attach prescription PDF if required' : 'Prescription PDF selected'),
+          subtitle: const Text('Private upload before payment. The assigned pharmacy reviews it.'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _busy ? null : _choosePrescription,
         ),
-      ),
-      body: ModalProgressHUD(
-        inAsyncCall: loading,
-        opacity: 0.5,
-        progressIndicator: SpinKitFadingCircle(
-          color: Palette.blue,
-          size: 50.0,
-        ),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-            child: Column(
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
-                    gradient: const LinearGradient(colors: [Color(0xFF123E4D), Color(0xFF12666A)]),
-                  ),
-                  child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Icon(Icons.shopping_bag_outlined, color: Color(0xFFBDEAE0), size: 30),
-                    SizedBox(height: 10),
-                    Text('Medicine checkout', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
-                    SizedBox(height: 6),
-                    Text('Review delivery, charges and payment method before continuing.', style: TextStyle(color: Colors.white, height: 1.4)),
-                  ]),
-                ),
-                // Delivery type card
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: Palette.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Palette.blue.withOpacity(0.06),
-                        blurRadius: 14,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        getTranslated(context, AppString.medicinePayment_youOrdered).toString(),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Palette.dark_blue,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      RadioListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          getTranslated(context, AppString.medicinePayment_pharmacy).toString(),
-                          style: const TextStyle(
-                            color: Palette.blue,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        value: SingingCharacter.Pharmacy,
-                        groupValue: _character,
-                        onChanged: (SingingCharacter? value) {
-                          setState(() {
-                            payAmount = grandTotal;
-                            _character = value;
-                            str = "$_character";
-                            parts = str.split(".");
-                            startPart = parts[0].trim();
-                            deliveryType = parts.sublist(1).join('.').trim();
-                          });
-                        },
-                      ),
-                      if (isShipping == 1)
-                        RadioListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            getTranslated(context, AppString.medicinePayment_home).toString(),
-                            style: const TextStyle(
-                              color: Palette.blue,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          value: SingingCharacter.Home,
-                          groupValue: _character,
-                          onChanged: (SingingCharacter? value) {
-                            setState(
-                              () {
-                                _character = value;
-                                str = "$_character";
-                                parts = str.split(".");
-                                startPart = parts[0].trim();
-                                deliveryType = parts.sublist(1).join('.').trim();
-                                getDistance();
-                              },
-                            );
-                          },
-                        ),
-                    ],
-                  ),
-                ),
-                deliveryType == 'Home' && isShipping == 1
-                    ? Container(
-                        margin: const EdgeInsets.only(top: 12),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        decoration: BoxDecoration(
-                          color: Palette.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Palette.blue.withOpacity(0.04),
-                              blurRadius: 12,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              getTranslated(context, AppString.medicinePayment_address).toString(),
-                              style: const TextStyle(fontSize: 16, color: Palette.dark_blue, fontWeight: FontWeight.bold),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 6),
-                            InkWell(
-                              onTap: () {
-                                SharedPreferenceHelper.setString('isWhere', "MedicinePayment");
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => ShowLocation(),
-                                  ),
-                                );
-                              },
-                              child: Text(
-                                address != null && address != "N_A"
-                                    ? '$address'
-                                    : getTranslated(context, AppString.addLocation_address_validator).toString(),
-                                style: const TextStyle(fontSize: 14, color: Palette.blue),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    : Container(),
-                const SizedBox(height: 16),
-                // Offer code card
-                Form(
-                  key: _offerFormKey,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Palette.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Palette.blue.withOpacity(0.04),
-                          blurRadius: 12,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: _offerController,
-                            keyboardType: TextInputType.text,
-                            textCapitalization: TextCapitalization.words,
-                            inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[a-zA-Z0-9]'))],
-                            decoration: InputDecoration(
-                              border: InputBorder.none,
-                              hintText: getTranslated(context, AppString.medicinePayment_offerCode_hint).toString(),
-                              hintStyle: TextStyle(
-                                fontSize: width * 0.04,
-                                color: Palette.dark_grey,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            validator: (String? value) {
-                              if (value!.isEmpty) {
-                                return getTranslated(context, AppString.medicinePayment_offerCode_validator).toString();
-                              }
-                              return null;
-                            },
-                            onSaved: (String? name) {},
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        SizedBox(
-                          height: 44,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              if (_offerFormKey.currentState!.validate()) {
-                                callApiApplyOffer();
-                              }
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Palette.blue,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: Text(
-                              getTranslated(context, AppString.medicinePayment_apply_button).toString(),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  height: 20,
-                ),
-                // Total amount card
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Palette.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Palette.blue.withOpacity(0.04),
-                        blurRadius: 12,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        getTranslated(context, AppString.medicinePayment_totalAmount).toString(),
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Palette.dark_blue),
-                      ),
-                      const SizedBox(height: 8),
-                      deliveryType == "Home" && isShipping == 1
-                          ? Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Text(
-                                          getTranslated(context, AppString.medicinePayment_amount).toString(),
-                                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.dark_blue),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          ('$discountGrandTotal' == "0.0" || '$discountGrandTotal' == "0"
-                                                  ? SharedPreferenceHelper.getString(Preferences.currency_symbol).toString() + grandTotal.toString()
-                                                  : SharedPreferenceHelper.getString(Preferences.currency_symbol).toString() + discountGrandTotal.toString()),
-                                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.blue),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Row(
-                                      children: [
-                                        Text(
-                                          getTranslated(context, AppString.medicinePayment_deliveryCharges).toString(),
-                                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.dark_blue),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          SharedPreferenceHelper.getString(Preferences.currency_symbol).toString() + '$strFinalDeliveryCharge',
-                                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.blue),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                                Text(
-                                  ('$newGrandTotal' == "0.0" || '$newGrandTotal' == "0"
-                                          ? SharedPreferenceHelper.getString(Preferences.currency_symbol).toString() + '$payAmount'
-                                          : SharedPreferenceHelper.getString(Preferences.currency_symbol).toString() + '$newGrandTotal'),
-                                  style: const TextStyle(
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.bold,
-                                    color: Palette.blue,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                ('$newGrandTotal' == "0.0" || '$newGrandTotal' == '0'
-                                        ? SharedPreferenceHelper.getString(Preferences.currency_symbol).toString() + '$payAmount'
-                                        : SharedPreferenceHelper.getString(Preferences.currency_symbol).toString() + '$newGrandTotal'),
-                                style: const TextStyle(
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.bold,
-                                  color: Palette.blue,
-                                ),
-                              ),
-                            ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  margin: const EdgeInsets.all(15),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Palette.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Palette.blue.withOpacity(0.04),
-                        blurRadius: 12,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        getTranslated(context, AppString.medicinePayment_paymentType).toString(),
-                        style: const TextStyle(fontSize: 18, color: Palette.dark_blue, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 10),
-                      // Paypal
-                      if (paypal == 1 && Platform.isAndroid)
-                        _buildPaymentOption(
-                          value: SingingCharacterPayment.Paypal,
-                          title: Row(
-                            children: [
-                              Image.network(
-                                "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/PayPal_Logo_Icon_2014.svg/1200px-PayPal_Logo_Icon_2014.svg.png",
-                                height: 26,
-                                width: 44,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                getTranslated(context, AppString.payPal).toString(),
-                                style: const TextStyle(fontSize: 15, color: Palette.black),
-                              ),
-                            ],
-                          ),
-                        ),
-                      // Razorpay
-                      if (razor == 1)
-                        _buildPaymentOption(
-                          value: SingingCharacterPayment.Razorpay,
-                          title: Row(
-                            children: [
-                              Image.network(
-                                "https://avatars.githubusercontent.com/u/7713209?s=280&v=4",
-                                height: 26,
-                                width: 44,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                getTranslated(context, AppString.razorPay).toString(),
-                                style: const TextStyle(fontSize: 15, color: Palette.black),
-                              ),
-                            ],
-                          ),
-                        ),
-                      // Stripe
-                      if (stripe == 1)
-                        _buildPaymentOption(
-                          value: SingingCharacterPayment.Stripe,
-                          title: Row(
-                            children: [
-                              Image.network(
-                                "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT3PGzfbaZZzR0j8rOWBjWJPGWnkPzkm12f5A&usqp=CAU",
-                                height: 26,
-                                width: 44,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                getTranslated(context, AppString.stripe_label).toString(),
-                                style: const TextStyle(fontSize: 15, color: Palette.black),
-                              ),
-                            ],
-                          ),
-                        ),
-                      // FlutterWave
-                      if (flutterWave == 1)
-                        _buildPaymentOption(
-                          value: SingingCharacterPayment.FlutterWave,
-                          title: Row(
-                            children: [
-                              Image.network(
-                                "https://cdn.filestackcontent.com/OITnhSPCSzOuiVvwnH7r",
-                                height: 26,
-                                width: 44,
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  getTranslated(context, AppString.flutterWave_label).toString(),
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                  style: const TextStyle(fontSize: 15, color: Palette.black),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      // Paystack
-                      if (payStack == 1)
-                        _buildPaymentOption(
-                          value: SingingCharacterPayment.PayStack,
-                          title: Row(
-                            children: [
-                              Image.network(
-                                "https://website-v3-assets.s3.amazonaws.com/assets/img/hero/Paystack-mark-white-twitter.png",
-                                height: 26,
-                                width: 44,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                getTranslated(context, AppString.payStackLabel).toString(),
-                                style: const TextStyle(fontSize: 15, color: Palette.black),
-                              ),
-                            ],
-                          ),
-                        ),
-                      // COD
-                      if (cod == 1)
-                        _buildPaymentOption(
-                          value: SingingCharacterPayment.COD,
-                          title: Text(
-                            getTranslated(context, AppString.codLabel).toString(),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
-                            style: const TextStyle(fontSize: 15, color: Palette.black),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: ElevatedButton(
-          child: Text(
-            getTranslated(context, AppString.bookAppointment_pay_button).toString(),
-            // 'Pay'
-          ),
-          onPressed: loading || _paystackSubmitting || _payment == null ? null : () async {
-            if (listData.isEmpty) {
-              Fluttertoast.showToast(msg: 'Your cart is unavailable. Return to the cart and review it.');
-              return;
-            }
-            if (deliveryType == 'Home') {
-              if (address != null && address != "N_A") {
-                if (_payment!.index == 0) {
-
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (BuildContext context) => PaypalPayment(
-                        total: grandTotal.toString(),
-                        onFinish: (number) async {
-                          if (number != null && number.toString() != '') {
-                            setState(() {
-                              _paymentToken = number;
-                              callApiBookMedicine();
-                            });
-                          }
-                        },
-                      ),
-                    ),
-                  );
-                }
-                if (_payment!.index == 1) {
-                  openCheckoutRazorPay();
-
-                }
-                if (_payment!.index == 2) {
-
-                  Provider.of<MedicinesStripePayment>(context, listen: false)
-                      .makePayment(context: context, pharamacyId: pharmacyId, amount: grandTotal.toString(), deliveryType: deliveryType, prescriptionFilePath: prescriptionFilePath, strFinalDeliveryCharge: strFinalDeliveryCharge, listData: listData);
-                }
-                if (_payment!.index == 3) {
-                  flutterWavePayment(context, payAmount);
-                }
-                if (_payment!.index == 4) {
-                  await _payWithPaystack();
-                }
-                if (_payment!.index == 5) {
-
-                  callApiBookMedicine();
-                }
-              } else {
-                Fluttertoast.showToast(msg: "Please Select Address");
-              }
-            } else {
-              if (_payment!.index == 0) {
-
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (BuildContext context) => PaypalPayment(
-                      total: grandTotal.toString(),
-                      onFinish: (number) async {
-                        if (number != null && number.toString() != '') {
-                          setState(() {
-                            _paymentToken = number;
-                            callApiBookMedicine();
-                          });
-                        }
-                      },
-                    ),
-                  ),
-                );
-              }
-              if (_payment!.index == 1) {
-                openCheckoutRazorPay();
-
-              }
-              if (_payment!.index == 2) {
-
-                Provider.of<MedicinesStripePayment>(context, listen: false)
-                    .makePayment(context: context, pharamacyId: pharmacyId, amount: grandTotal.toString(), deliveryType: deliveryType, prescriptionFilePath: prescriptionFilePath, strFinalDeliveryCharge: strFinalDeliveryCharge, listData: listData);
-              }
-              if (_payment!.index == 3) {
-                flutterWavePayment(context, payAmount);
-              }
-              if (_payment!.index == 4) {
-                await _payWithPaystack();
-              }
-              if (_payment!.index == 5) {
-
-                callApiBookMedicine();
-              }
-            }
-            str = "$_payment";
-            parts = str.split(".");
-            startPartPayment = parts[0].trim();
-            paymentType = parts.sublist(1).join('.').trim();
-          },
-        ),
-      ),
-    );
-  }
-
-
-  bool _paystackSubmitting = false;
-  Future<void> _payWithPaystack() async {
-    if (_paystackSubmitting) return;
-    setState(() => _paystackSubmitting = true);
-    try {
-      final reference = await Care360PaystackCheckout.start(context, amount: payAmount);
-      if (!mounted || reference == null) return;
-      paymentType = 'PayStack';
-      _paymentToken = reference;
-      await callApiBookMedicine();
-    } finally { if (mounted) setState(() => _paystackSubmitting = false); }
-  }
-
-  Future<BaseModel<DetailSetting>> _detailSetting() async {
-    DetailSetting response;
-
-    setState(() {
-      loading = true;
-    });
-    try {
-      response = await RestClient(RetroApi().dioData()).settingRequest();
-      setState(() {
-        loading = false;
-        if (response.success == true) {
-          razorpayKey = response.data!.razorKey;
-          businessName = response.data!.businessName;
-          logo = response.data!.logo;
-          cod = response.data!.cod;
-          stripe = response.data!.stripe;
-          paypal = response.data!.paypal;
-          flutterWave = response.data!.flutterwave;
-          razor = response.data!.razor;
-          payStack = response.data!.payStack;
-          setState(() {});
-        }
-      });
-    } catch (error) {
-      setState(() {
-        loading = false;
-      });
-      return BaseModel()..setException(ServerError.withError(error: error));
-    }
-    return BaseModel()..data = response;
-  }
-
-  Widget _buildPaymentOption({
-    required SingingCharacterPayment value,
-    required Widget title,
-  }) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      decoration: BoxDecoration(
-        color: Palette.dark_white,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: RadioListTile<SingingCharacterPayment>(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        controlAffinity: ListTileControlAffinity.trailing,
-        activeColor: Palette.blue,
-        title: title,
-        value: value,
-        groupValue: _payment,
-        onChanged: loading || _paystackSubmitting ? null : (SingingCharacterPayment? newValue) {
-          setState(() {
-            _payment = newValue;
-            isPaymentClicked = true;
-          });
-        },
-      ),
-    );
-  }
-
-  // RazorPay Code //
-  void openCheckoutRazorPay() async {
-    var options = {
-      'key': SharedPreferenceHelper.getString(Preferences.razor_key),
-      'amount': '$newGrandTotal' == "0.0" || '$newGrandTotal' == '0' ? num.parse('$payAmount') * 100 : num.parse('$newGrandTotal') * 100,
-      'name': '$businessName',
-      'image': '$logo',
-      'currency': SharedPreferenceHelper.getString(Preferences.currency_code),
-      'description': '',
-      'send_sms_hash': 'true',
-      'prefill': {'contact': '$userPhoneNo', 'email': '$userEmail'},
-      'external': {
-        'wallets': ['paytm']
-      }
-    };
-
-    try {
-      _razorpay.open(options);
-    } catch (e) {
-      debugPrint('Error: e');
-    }
-  }
-
-  // RazorPay Success Method //
-  void _handlePaymentSuccess(PaymentSuccessResponse response) {
-    _paymentToken = response.paymentId;
-    _paymentToken != "" && _paymentToken!.isNotEmpty ? callApiBookMedicine() : Fluttertoast.showToast(msg: getTranslated(context, AppString.medicinePayment_paymentNotComplete).toString(), toastLength: Toast.LENGTH_SHORT);
-  }
-
-  // RazorPay Error Method //
-  void _handlePaymentError(PaymentFailureResponse response) {}
-
-  // RazorPay Wallet Method //
-  void _handleExternalWallet(ExternalWalletResponse response) {}
-
-  String _getReference() {
-    String platform;
-    if (Platform.isIOS) {
-      platform = 'iOS';
-    } else {
-      platform = 'Android';
-    }
-    return 'ChargedFrom${platform}_${DateTime.now().millisecondsSinceEpoch}';
-  }
-
-  Future<BaseModel<CommonResponse>> callApiBookMedicine() async {
-    final prescriptionPath = prescriptionFilePath ?? '';
-    final fileName = prescriptionPath.split('/').last;
-    CommonResponse response;
-    Map<String, dynamic> body = {};
-    body['pharmacy_id'] = pharmacyId;
-    body["medicines"] = JsonEncoder().convert(listData);
-    body["amount"] = grandTotal;
-    body["payment_type"] = paymentType;
-    body["payment_status"] = _payment!.index == 5 ? 0 : 1;
-    body["payment_token"] = _payment!.index == 5 ? "" : _paymentToken;
-    body["shipping_at"] = deliveryType;
-    body["address_id"] = deliveryType == 'Pharmacy' ? "" : addressId;
-    body["delivery_charge"] = deliveryType == 'Pharmacy' ? 0 : strFinalDeliveryCharge;
-    if (prescriptionPath.isNotEmpty) {
-      body["pdf"] = MultipartFile.fromFileSync(prescriptionPath, filename: fileName);
-    }
-    try {
-      setState(() {
-        Preferences.onLoading(context);
-      });
-      response = await RestClient(RetroApi().dioData()).bookMedicineRequest(body);
-      if (response.success == true) {
-        setState(() {
-          Preferences.hideDialog(context);
-        });
-        SharedPreferences prefs = await SharedPreferences.getInstance();
-        Preferences.hideDialog(context);
-        prefs.remove('grandTotal');
-        prefs.remove('strFinalDeliveryCharge');
-        prefs.remove('pharmacyId');
-        prefs.remove('prescriptionFilePath');
-        late List<ProductModel> products;
-        await dbService.getProducts().then((value) {
-          products = value;
-        });
-        dbService.deleteTable(products[0]).then((value) {
-          setState(() {});
-        });
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => AllPharamacy()),
-          ModalRoute.withName('/'),
-        );
-      } else {
-        setState(() {
-          Preferences.hideDialog(context);
-        });
-      }
-    } catch (error) {
-      setState(() {
-        Preferences.hideDialog(context);
-      });
-      return BaseModel()..setException(ServerError.withError(error: error));
-    }
-    return BaseModel()..data = response;
-  }
-
-  ///flutter wave
-  final String currencyFlutterWave = "RWF";
-
-  flutterWavePayment(context, payAmount) async {
-    final flutterwave = Flutterwave(
-      publicKey: SharedPreferenceHelper.getString(Preferences.flutterWave_key)!,
-      currency: currencyFlutterWave,
-      txRef: Uuid().v1(),
-      amount: payAmount.toString(),
-      customer: customer,
-      paymentOptions: "card",
-      customization: Customization(title: "Doctro Patient"),
-      redirectUrl: "https://www.google.com",
-      isTestMode: true,
-    );
-    final ChargeResponse response = await flutterwave.charge(context);
-    if (response.transactionId!.isNotEmpty) {
-      setState(() {
-        _paymentToken = response.transactionId;
-        callApiBookMedicine();
-        ;
-      });
-    }
-  }
-
-  final Customer customer = Customer(name: SharedPreferenceHelper.getString(Preferences.name)!, phoneNumber: SharedPreferenceHelper.getString(Preferences.phone)!, email: SharedPreferenceHelper.getString(FirestoreConstants.email)!);
-
-  Future<BaseModel<ApplyOffer>> callApiApplyOffer() async {
-    ApplyOffer response;
-    var offerDateToday = "$todayDate";
-    String offerDate = DateUtilForPass().formattedDate(DateTime.parse(offerDateToday));
-    Map<String, dynamic> body = {
-      "offer_code": _offerController.text,
-      "date": offerDate,
-      "from": "medicine",
-    };
-    setState(() {
-      loading = true;
-    });
-    try {
-      response = await RestClient(RetroApi().dioData()).applyOfferRequest(body);
-      setState(() {
-        if (response.success == true) {
-          setState(() {
-            loading = false;
-            discountType = response.data!.discountType!.toUpperCase();
-            flatDiscount = response.data!.flatDiscount;
-            isFlat = response.data!.isFlat;
-            minDiscount = response.data!.minDiscount;
-            discount = response.data!.discount;
-
-            if (discountType == "AMOUNT" && isFlat == 1) {
-              if (grandTotal > flatDiscount!) {
-                if (flatDiscount! < minDiscount!) {
-                  newGrandTotal = int.parse('$payAmount') - int.parse('$flatDiscount');
-                  discountGrandTotal = double.parse('$grandTotal') - double.parse('$flatDiscount');
-                } else {
-                  newGrandTotal = int.parse('$payAmount') - int.parse('$minDiscount');
-                  discountGrandTotal = double.parse('$grandTotal') - double.parse('$minDiscount');
-                }
-                Fluttertoast.showToast(
-                  msg: getTranslated(context, AppString.medicinePayment_successFullOfferApply_toast).toString(),
-                  // 'Successfully Offer Apply',
-                  toastLength: Toast.LENGTH_SHORT,
-                  gravity: ToastGravity.CENTER,
-                );
-              } else {
-                Fluttertoast.showToast(
-                  msg: getTranslated(context, AppString.medicinePayment_worthMoreThan_toast).toString() + SharedPreferenceHelper.getString(Preferences.currency_symbol).toString() + '$flatDiscount.',
-                  toastLength: Toast.LENGTH_SHORT,
-                  gravity: ToastGravity.CENTER,
-                );
-              }
-            } else if (discountType == "AMOUNT" && isFlat == 0) {
-              if (grandTotal > discount!) {
-                if (discount! < minDiscount!) {
-                  newGrandTotal = int.parse('$payAmount') - int.parse('$discount');
-                  discountGrandTotal = double.parse('$grandTotal') - double.parse('$discount');
-                } else {
-                  newGrandTotal = int.parse('$payAmount') - int.parse('$minDiscount');
-                  discountGrandTotal = double.parse('$grandTotal') - double.parse('$minDiscount');
-                }
-                Fluttertoast.showToast(
-                  msg: getTranslated(context, AppString.medicinePayment_successFullOfferApply_toast).toString(),
-                  toastLength: Toast.LENGTH_SHORT,
-                  gravity: ToastGravity.CENTER,
-                );
-              } else {
-                Fluttertoast.showToast(
-                  msg: getTranslated(context, AppString.medicinePayment_worthMoreThan_toast).toString() + SharedPreferenceHelper.getString(Preferences.currency_symbol).toString() + '$discount.',
-                  toastLength: Toast.LENGTH_SHORT,
-                  gravity: ToastGravity.CENTER,
-                );
-              }
-            } else if (discountType == "PERCENTAGE") {
-              prAmount = (int.parse('$grandTotal') * int.parse('$discount')) / 100;
-              if (prAmount <= minDiscount!) {
-                newGrandTotal = double.parse('$payAmount') - double.parse('$prAmount');
-                discountGrandTotal = double.parse('$grandTotal') - double.parse('$prAmount');
-              } else {
-                newGrandTotal = double.parse('$payAmount') - double.parse('$minDiscount');
-                discountGrandTotal = double.parse('$grandTotal') - double.parse('$minDiscount');
-              }
-              Fluttertoast.showToast(
-                msg: payAmount >= prAmount || payAmount >= minDiscount!
-                    ? getTranslated(context, AppString.medicinePayment_successFullOfferApply_toast).toString()
-                    : getTranslated(context, AppString.medicinePayment_worthMoreThan_toast).toString() + SharedPreferenceHelper.getString(Preferences.currency_symbol).toString() + '$prAmount.',
-                toastLength: Toast.LENGTH_SHORT,
-                gravity: ToastGravity.CENTER,
-              );
-              newGrandTotal = payAmount >= prAmount || payAmount >= minDiscount! ? newGrandTotal : payAmount;
-            }
-          });
-        } else {
-          setState(() {
-            loading = false;
-            Fluttertoast.showToast(
-              msg: '${response.msg}',
-              toastLength: Toast.LENGTH_SHORT,
-              gravity: ToastGravity.CENTER,
-            );
-          });
-        }
-      });
-    } catch (error) {
-      setState(() {
-        loading = false;
-      });
-      return BaseModel()..setException(ServerError.withError(error: error));
-    }
-    return BaseModel()..data = response;
-  }
-
-  Future<BaseModel<PharmacyDetailsModel>> callApiPharamacyDetail() async {
-    PharmacyDetailsModel response;
-    setState(() {
-      loading = true;
-    });
-    try {
-      response = await RestClient(RetroApi().dioData()).pharmacyDetailRequest(pharmacyId);
-      setState(() {
-        loading = false;
-
-        if (response.success == true) {
-          if (mounted) {
-            setState(() {
-              isShipping = response.data!.isShipping;
-              pharmacyLat = response.data!.lat;
-              pharmacyLong = response.data!.lang;
-              if (isShipping == 1) {
-                var convertCharges = json.decode(response.data!.deliveryCharges!);
-                minValue.clear();
-                maxValue.clear();
-                charges.clear();
-                for (int i = 0; i < convertCharges.length; i++) {
-                  minValue.add(convertCharges[i]['min_value']);
-                  maxValue.add(convertCharges[i]['max_value']);
-                  charges.add(convertCharges[i]['charges']);
-                }
-
-                String strDeliveryCharges = response.data!.deliveryCharges!;
-                var deliveryCharge = jsonDecode(strDeliveryCharges);
-                listDeliveryCharge = (deliveryCharge as List).map((i) => DeliveryChargesModel.fromJson(i)).toList();
-              }
-              getDistance();
-            });
-          } else {
-            isShipping = response.data!.isShipping;
-            pharmacyLat = response.data!.lat;
-            pharmacyLong = response.data!.lang;
-            if (isShipping == 1) {
-              var convertCharges = json.decode(response.data!.deliveryCharges!);
-              minValue.clear();
-              maxValue.clear();
-              charges.clear();
-              for (int i = 0; i < convertCharges.length; i++) {
-                minValue.add(convertCharges[i]['min_value']);
-                maxValue.add(convertCharges[i]['max_value']);
-                charges.add(convertCharges[i]['charges']);
-              }
-
-              String strDeliveryCharges = response.data!.deliveryCharges!;
-              var deliveryCharge = jsonDecode(strDeliveryCharges);
-              listDeliveryCharge = (deliveryCharge as List).map((i) => DeliveryChargesModel.fromJson(i)).toList();
-            }
-
-            getDistance();
-          }
-        }
-      });
-    } catch (error) {
-      setState(() {
-        loading = false;
-      });
-      return BaseModel()..setException(ServerError.withError(error: error));
-    }
-    return BaseModel()..data = response;
-  }
-}
-
-class DeliveryChargesModel {
-  String? minValue;
-  String? maxValue;
-  String? charges;
-
-  DeliveryChargesModel({this.minValue, this.maxValue, this.charges});
-
-  factory DeliveryChargesModel.fromJson(Map<String, dynamic> parsedJson) {
-    return DeliveryChargesModel(minValue: parsedJson['min_value'], maxValue: parsedJson['max_value'], charges: parsedJson['charges']);
-  }
+        if (_prescriptionPath != null) TextButton(onPressed: _busy ? null : () => setState(() => _prescriptionPath = null), child: const Text('Remove selected PDF')),
+        const Divider(),
+        const Text('Payment',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+        if (_paystack) RadioListTile<String>(title:const Text('Paystack — card or transfer when available'),value:'PAYSTACK',groupValue:_method,onChanged:_busy?null:(v)=>setState(()=>_method=v!)),
+        if (_cod) RadioListTile<String>(title:const Text('Cash on delivery / collection'),value:'COD',groupValue:_method,onChanged:_busy?null:(v)=>setState(()=>_method=v!)),
+        const Text('Other medicine payment methods and discounts are temporarily unavailable until server integration is verified.'),
+        if (_quote != null) ListTile(title:const Text('Latest quoted total'),subtitle:Text('${_quote!['currency']} ${_quote!['total']}')),
+        const SizedBox(height:16),
+        FilledButton(onPressed:_busy||(!_cod&&!_paystack)?null:_reviewAndPay,child:const Text('Review verified total')),
+      ],
+    ]),
+  );
 }
