@@ -35,6 +35,8 @@ class _MapViewState extends State<MapView> {
   List<LabData> labList = [];
   List<ProviderModel> providerList = [];
   bool loading = true;
+  final Set<String> _directoryErrors = {};
+  bool _refreshing = false;
   bool _canShowUserLocation = false;
   bool _onDutyOnly = false;
   bool _onDutyLoading = false;
@@ -94,8 +96,8 @@ class _MapViewState extends State<MapView> {
   }
 
   Future<void> _fetchAll() async {
-    if (!mounted) return;
-    setState(() => loading = true);
+    if (!mounted || _refreshing) return;
+    setState(() { loading = true; _refreshing = true; _directoryErrors.clear(); });
     try {
       await Future.wait([
         _fetchDoctors(),
@@ -104,20 +106,21 @@ class _MapViewState extends State<MapView> {
         _fetchLabs(),
       ]);
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) setState(() { loading = false; _refreshing = false; });
     }
   }
 
   Future<void> _fetchDoctors() async {
-    if (_lat == null || _lat!.isEmpty || _lang == null || _lang!.isEmpty) {
+    if (!_hasValidChosenLocation) {
       doctorList = [];
       return;
     }
     try {
       final body = {'lat': _lat, 'lang': _lang};
       final response = SharedPreferenceHelper.getBoolean(Preferences.is_logged_in) == true
-          ? await RestClient(RetroApi().dioData()).doctorList(body)
-          : await RestClient(RetroApi2().dioData2()).doctorList(body);
+          ? await RestClient(RetroApi().dioData()).doctorList(body).timeout(const Duration(seconds: 15))
+          : await RestClient(RetroApi2().dioData2()).doctorList(body).timeout(const Duration(seconds: 15));
+      if (response.success != true) throw const FormatException('Directory unavailable');
       final doctors = response.data ?? [];
       doctors.sort((a, b) {
         final da = _distanceKmForDoctor(a) ?? double.infinity;
@@ -126,12 +129,12 @@ class _MapViewState extends State<MapView> {
       });
       if (mounted) setState(() => doctorList = doctors);
     } catch (_) {
-      if (mounted) setState(() => doctorList = []);
+      if (mounted) setState(() { doctorList = []; _directoryErrors.add('Doctors'); });
     }
   }
 
   Future<void> _fetchProviders() async {
-    if (_lat == null || _lat!.isEmpty || _lang == null || _lang!.isEmpty) {
+    if (!_hasValidChosenLocation) {
       providerList = [];
       return;
     }
@@ -141,7 +144,8 @@ class _MapViewState extends State<MapView> {
         'lang': _lang,
         'limit': 50, // API validates a maximum of 50; 100 returned HTTP 422.
       };
-      final response = await RestClient(RetroApi2().dioData2()).providersRequest(body);
+      final response = await RestClient(RetroApi2().dioData2()).providersRequest(body).timeout(const Duration(seconds: 15));
+      if (response.success != true) throw const FormatException('Directory unavailable');
       final list = response.data ?? [];
       list.sort((a, b) {
         final da = _distanceKmForProvider(a) ?? double.infinity;
@@ -150,13 +154,14 @@ class _MapViewState extends State<MapView> {
       });
       if (mounted) setState(() => providerList = list);
     } catch (_) {
-      if (mounted) setState(() => providerList = []);
+      if (mounted) setState(() { providerList = []; _directoryErrors.add('Providers'); });
     }
   }
 
   Future<void> _fetchHospitals() async {
     try {
-      final response = await RestClient(RetroApi2().dioData2()).hospitalsRequest();
+      final response = await RestClient(RetroApi2().dioData2()).hospitalsRequest().timeout(const Duration(seconds: 15));
+      if (response.success != true) throw const FormatException('Directory unavailable');
       final list = response.data ?? [];
       list.sort((a, b) {
         final da = _distanceKmForHospital(a) ?? double.infinity;
@@ -165,13 +170,14 @@ class _MapViewState extends State<MapView> {
       });
       if (mounted) setState(() => hospitalList = list);
     } catch (_) {
-      if (mounted) setState(() => hospitalList = []);
+      if (mounted) setState(() { hospitalList = []; _directoryErrors.add('Hospitals'); });
     }
   }
 
   Future<void> _fetchLabs() async {
     try {
-      final response = await RestClient(RetroApi2().dioData2()).labsRequest();
+      final response = await RestClient(RetroApi2().dioData2()).labsRequest().timeout(const Duration(seconds: 15));
+      if (response.success != true) throw const FormatException('Directory unavailable');
       final list = response.data ?? [];
       list.sort((a, b) {
         final da = _distanceKmForLab(a) ?? double.infinity;
@@ -180,7 +186,7 @@ class _MapViewState extends State<MapView> {
       });
       if (mounted) setState(() => labList = list);
     } catch (_) {
-      if (mounted) setState(() => labList = []);
+      if (mounted) setState(() { labList = []; _directoryErrors.add('Labs'); });
     }
   }
 
@@ -205,8 +211,7 @@ class _MapViewState extends State<MapView> {
     final requestId = ++_onDutyFetchId;
     final lat = double.tryParse(_lat ?? '');
     final lng = double.tryParse(_lang ?? '');
-    if (lat == null || lng == null || lat < -90 || lat > 90 ||
-        lng < -180 || lng > 180) {
+    if (lat == null || lng == null || !validMapCoordinates(lat, lng)) {
       if (mounted && _onDutyOnly && requestId == _onDutyFetchId) setState(() {
         _onDuty = [];
         _onDutyError = true;
@@ -241,12 +246,10 @@ class _MapViewState extends State<MapView> {
   }
 
   double? _distanceKmFromUser(double? lat, double? lng) {
-    if (lat == null || lng == null || lat == 0 && lng == 0 ||
-        lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    if (lat == null || lng == null || !validMapCoordinates(lat, lng)) return null;
     final userLat = double.tryParse(_lat ?? '');
     final userLng = double.tryParse(_lang ?? '');
-    if (userLat == null || userLng == null ||
-        userLat < -90 || userLat > 90 || userLng < -180 || userLng > 180) {
+    if (userLat == null || userLng == null || !validMapCoordinates(userLat, userLng)) {
       return null;
     }
     const earthRadiusKm = 6371.0;
@@ -254,7 +257,8 @@ class _MapViewState extends State<MapView> {
     final dLon = (lng - userLng) * (pi / 180.0);
     final a = sin(dLat / 2) * sin(dLat / 2) +
         cos(userLat * (pi / 180.0)) * cos(lat * (pi / 180.0)) * sin(dLon / 2) * sin(dLon / 2);
-    final c = 2 * atan2(sqrt(a), sqrt(1 - a));
+    final bounded = a.clamp(0.0, 1.0);
+    final c = 2 * atan2(sqrt(bounded), sqrt(1 - bounded));
     return earthRadiusKm * c;
   }
 
@@ -281,16 +285,13 @@ class _MapViewState extends State<MapView> {
   bool get _hasValidChosenLocation {
     final lat = double.tryParse(_lat ?? '');
     final lng = double.tryParse(_lang ?? '');
-    return lat != null && lng != null &&
-        lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 &&
-        !(lat == 0 && lng == 0);
+    return validMapCoordinates(lat, lng);
   }
 
   LatLng _getInitialPosition() {
     final lat = double.tryParse(_lat ?? '');
     final lng = double.tryParse(_lang ?? '');
-    if (lat != null && lng != null &&
-        lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+    if (lat != null && lng != null && validMapCoordinates(lat, lng)) {
       return LatLng(lat, lng);
     }
     return _defaultCenter;
@@ -311,7 +312,7 @@ class _MapViewState extends State<MapView> {
     final markers = <NearbyMapPin>[];
     final userLat = double.tryParse(_lat ?? '');
     final userLng = double.tryParse(_lang ?? '');
-    if (userLat != null && userLng != null) {
+    if (userLat != null && userLng != null && validMapCoordinates(userLat, userLng)) {
       markers.add(
         NearbyMapPin(
           id: 'user',
@@ -344,7 +345,7 @@ class _MapViewState extends State<MapView> {
       return markers;
     }
     if (_showType('Doctors')) for (final doctor in doctorList) {
-      if (doctor.lat != null && doctor.lng != null) {
+      if (validMapCoordinates(doctor.lat, doctor.lng)) {
         markers.add(
           NearbyMapPin(
             id: 'doctor_${doctor.id}',
@@ -367,7 +368,7 @@ class _MapViewState extends State<MapView> {
     if (_showType('Providers')) for (final provider in providerList) {
       final lat = _parseCoord(provider.lat);
       final lng = _parseCoord(provider.lng);
-      if (lat != null && lng != null) {
+      if (lat != null && lng != null && validMapCoordinates(lat, lng)) {
         markers.add(
           NearbyMapPin(
             id: 'provider_${provider.id}',
@@ -390,7 +391,7 @@ class _MapViewState extends State<MapView> {
     if (_showType('Hospitals')) for (final hospital in hospitalList) {
       final lat = _parseCoord(hospital.lat);
       final lng = _parseCoord(hospital.lng);
-      if (lat != null && lng != null) {
+      if (lat != null && lng != null && validMapCoordinates(lat, lng)) {
         markers.add(
           NearbyMapPin(
             id: 'hospital_${hospital.id}',
@@ -412,7 +413,7 @@ class _MapViewState extends State<MapView> {
     if (_showType('Labs')) for (final lab in labList) {
       final lat = _parseCoord(lab.lat);
       final lng = _parseCoord(lab.lng);
-      if (lat != null && lng != null) {
+      if (lat != null && lng != null && validMapCoordinates(lat, lng)) {
         markers.add(
           NearbyMapPin(
             id: 'lab_${lab.id}',
@@ -464,40 +465,35 @@ class _MapViewState extends State<MapView> {
             if (!_hasValidChosenLocation) {
               return _buildNoLocationView();
             }
-            return Stack(
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20)),
-                  child: MapLibreNearbyMap(
-                    latitude: _getInitialPosition().latitude,
-                    longitude: _getInitialPosition().longitude,
-                    pins: _buildMarkers(),
-                    showAttribution: false,
-                    showDeviceLocation: _canShowUserLocation,
+                _buildCategoryFilters(),
+                if (_onDutyOnly) ...[const SizedBox(height: 8), _buildServiceFilters()],
+                const SizedBox(height: 8),
+                _buildLegendCard(),
+                if (_directoryErrors.isNotEmpty && !_onDutyOnly)
+                  ListTile(
+                    title: Text('Unable to load: ${_directoryErrors.join(', ')}'),
+                    subtitle: const Text('Other available services remain visible.'),
+                    trailing: IconButton(tooltip: 'Retry directories', onPressed: _refreshing ? null : _fetchAll, icon: const Icon(Icons.refresh)),
+                  ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 360,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: MapLibreNearbyMap(
+                      latitude: _getInitialPosition().latitude,
+                      longitude: _getInitialPosition().longitude,
+                      pins: _buildMarkers(),
+                      showAttribution: false,
+                      showDeviceLocation: _canShowUserLocation,
+                    ),
                   ),
                 ),
-                Positioned(
-                  top: 12,
-                  left: 16,
-                  right: 16,
-                  child: Column(
-                    children: [
-                      _buildCategoryFilters(),
-                      if (_onDutyOnly) ...[
-                        const SizedBox(height: 8),
-                        _buildServiceFilters(),
-                      ],
-                      const SizedBox(height: 8),
-                      _buildLegendCard(),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  child: _buildSummaryCard(),
-                ),
+                const SizedBox(height: 12),
+                _buildSummaryCard(),
               ],
             );
           },

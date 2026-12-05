@@ -488,7 +488,7 @@ class _WorkforceDashboardScreenState extends State<WorkforceDashboardScreen> {
                       const SizedBox(height: 20),
                       const Divider(),
                       const Text(
-                        'Verified talent',
+                        'Verified applicants',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,

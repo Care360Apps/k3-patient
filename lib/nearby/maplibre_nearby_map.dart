@@ -32,6 +32,7 @@ class MapLibreNearbyMap extends StatefulWidget {
 class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
   ml.MapLibreMapController? _controller;
   bool _ready = false;
+  bool _styleLoaded = false;
   bool _busy = false;
   bool _dirty = false;
   bool _failed = false;
@@ -65,6 +66,7 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
     setState(() {
       _generation++;
       _ready = false;
+      _styleLoaded = false;
       _failed = false;
     });
     _startTimeout();
@@ -114,11 +116,7 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
         await controller.clearCircles().timeout(const Duration(seconds: 10));
         for (final pin in pins) {
           if (!mounted || _dirty || _failed || generation != _generation) break;
-          if (!pin.latitude.isFinite ||
-              !pin.longitude.isFinite ||
-              pin.latitude.abs() > 90 ||
-              pin.longitude.abs() > 180)
-            continue;
+          if (!validMapCoordinates(pin.latitude, pin.longitude)) continue;
           final circle = await controller.addCircle(
             ml.CircleOptions(
               geometry: ml.LatLng(pin.latitude, pin.longitude),
@@ -185,6 +183,53 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
     );
   }
 
+  void _finishStyleLoad(int generation) {
+    if (!mounted || generation != _generation || _failed || _ready ||
+        !_styleLoaded || _controller == null) return;
+    _loadTimeout?.cancel();
+    setState(() => _ready = true);
+    _sync();
+  }
+
+  void _openLocations() {
+    if (!mounted) return;
+    final pins = widget.pins.where((pin) => pin.id != 'user').toList();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheet).height * .6,
+          child: Column(children: [
+            const ListTile(title: Text('Locations'), subtitle: Text('Browse without relying on the map renderer.')),
+            Expanded(child: pins.isEmpty
+                ? const Center(child: Text('No locations for this selection.'))
+                : ListView.builder(
+                    itemCount: pins.length,
+                    itemBuilder: (_, index) {
+                      final pin = pins[index];
+                      return ListTile(
+                        title: Text(pin.title),
+                        subtitle: pin.subtitle == null ? null : Text(pin.subtitle!),
+                        trailing: pin.onTap == null ? null : const Icon(Icons.chevron_right),
+                        onTap: pin.onTap == null ? null : () {
+                          Navigator.pop(sheet);
+                          if (!mounted) return;
+                          for (final current in widget.pins) {
+                            if (current.id == pin.id) {
+                              current.onTap?.call();
+                              break;
+                            }
+                          }
+                        },
+                      );
+                    })),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _loadTimeout?.cancel();
@@ -211,31 +256,7 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
                 TextButton(onPressed: _retry, child: const Text('Retry map')),
               if (widget.onMapTap == null && widget.pins.isNotEmpty)
                 TextButton(
-                  onPressed: () => showModalBottomSheet<void>(
-                    context: context,
-                    builder: (sheet) => SafeArea(
-                      child: ListView.builder(
-                        itemCount: widget.pins.length,
-                        itemBuilder: (_, index) {
-                          final pin = widget.pins[index];
-                          return ListTile(
-                            title: Text(pin.title),
-                            subtitle: pin.subtitle == null ? null : Text(pin.subtitle!),
-                            onTap: pin.onTap == null ? null : () {
-                              Navigator.pop(sheet);
-                              if (!mounted) return;
-                              for (final current in widget.pins) {
-                                if (current.id == pin.id) {
-                                  current.onTap?.call();
-                                  break;
-                                }
-                              }
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                  ),
+                  onPressed: _openLocations,
                   child: const Text('View locations as a list'),
                 ),
             ],
@@ -245,6 +266,7 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
     }
     final generation = _generation;
     return Stack(
+      fit: StackFit.expand,
       children: [
         ml.MapLibreMap(
           key: ValueKey(generation),
@@ -263,12 +285,12 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
             if (!mounted || generation != _generation || _failed) return;
             _controller = controller;
             controller.onCircleTapped.add(_tap);
+            _finishStyleLoad(generation);
           },
           onStyleLoadedCallback: () {
             if (!mounted || generation != _generation || _failed) return;
-            _loadTimeout?.cancel();
-            setState(() => _ready = true);
-            _sync();
+            _styleLoaded = true;
+            _finishStyleLoad(generation);
           },
         ),
         if (!_ready)
@@ -312,6 +334,16 @@ class _MapLibreNearbyMapState extends State<MapLibreNearbyMap> {
               tooltip: 'Centre on selected location',
               onPressed: _recenter,
               child: const Icon(Icons.my_location),
+            ),
+          ),
+        if (_ready && widget.onMapTap == null && widget.pins.isNotEmpty)
+          Positioned(
+            bottom: widget.showAttribution ? 44 : 12,
+            left: 12,
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              child: IconButton(tooltip: 'View locations as a list', onPressed: _openLocations, icon: const Icon(Icons.list_alt_rounded)),
             ),
           ),
         if (_ready && widget.showAttribution)

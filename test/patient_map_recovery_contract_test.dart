@@ -10,6 +10,10 @@ void main() {
     expect(source, contains('if (generation == _generation)'));
     expect(source, contains('controller.animateCamera(update).timeout'));
     expect(source, contains('!_ready || _failed || _busy'));
+    expect(source, contains('StackFit.expand'));
+    expect(source, contains('_finishStyleLoad(generation)'));
+    expect(source, contains('!_styleLoaded || _controller == null'));
+    expect(source, contains("tooltip: 'View locations as a list'"));
     final config = File('lib/nearby/maplibre_configuration.dart').readAsStringSync();
     expect(config, contains('CARE360_ANDROID_MAP_TEXTURE_VIEW'));
   });

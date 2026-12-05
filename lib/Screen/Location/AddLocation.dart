@@ -46,6 +46,7 @@ class _AddLocationState extends State<AddLocation> {
   double selectLang = 0.0;
 
   bool _locating = false;
+  bool _hasSelection = false;
   int _selectionRevision = 0;
 
   LatLng? _initialCameraPosition;
@@ -82,7 +83,8 @@ class _AddLocationState extends State<AddLocation> {
     super.initState();
     final initialLat = widget.currentLat ?? 9.082;
     final initialLong = widget.currentLong ?? 8.6753;
-    _initialCameraPosition = LatLng(initialLat, initialLong);
+    _initialCameraPosition = validMapCoordinates(initialLat, initialLong)
+        ? LatLng(initialLat, initialLong) : const LatLng(9.082, 8.6753);
   }
 
   Future<void> _useCurrentLocation() async {
@@ -120,9 +122,11 @@ class _AddLocationState extends State<AddLocation> {
   /// no separate web-service key. Do not invent a formatted street address:
   /// the patient enters the address and label before confirming.
   void _selectPointOnMap(LatLng point) {
-    if (!mounted) return;
+    if (!mounted || !validMapCoordinates(point.latitude, point.longitude)) return;
     setState(() {
       _selectionRevision++;
+      _hasSelection = true;
+      _textFullAddress.clear();
       selectLat = point.latitude;
       selectLang = point.longitude;
       _initialCameraPosition = point;
@@ -176,7 +180,7 @@ class _AddLocationState extends State<AddLocation> {
                         showRecenter: false,
                         onMapTap: _selectPointOnMap,
                         pins: [
-                          NearbyMapPin(
+                          if (_hasSelection) NearbyMapPin(
                             id: 'selection',
                             latitude: _initialCameraPosition!.latitude,
                             longitude: _initialCameraPosition!.longitude,
@@ -243,6 +247,7 @@ class _AddLocationState extends State<AddLocation> {
                                     if (!mounted || place == null) return;
                                     setState(() {
                                       _selectionRevision++;
+                                      _hasSelection = true;
                                       address = place.address;
                                       _textFullAddress.text = place.address;
                                       selectLat = place.latitude;
@@ -374,7 +379,7 @@ class _AddLocationState extends State<AddLocation> {
                                     child: ElevatedButton(
                                       onPressed: () {
                                         if (formKey.currentState!.validate()) {
-                                          if (selectLat != 0.0 && selectLang != 0.0) {
+                                          if (_hasSelection && validMapCoordinates(selectLat, selectLang)) {
                                             callApiAddAddress();
                                           } else {
                                             Fluttertoast.showToast(
@@ -419,7 +424,7 @@ class _AddLocationState extends State<AddLocation> {
 
   Future<BaseModel<CommonResponse>> callApiAddAddress() async {
     CommonResponse response;
-    if (!mounted || loading) return BaseModel();
+    if (!mounted || loading || !_hasSelection || !validMapCoordinates(selectLat, selectLang)) return BaseModel();
     if (!_hasAuthToken()) {
       Fluttertoast.showToast(
         msg: "Please login again",
@@ -430,14 +435,14 @@ class _AddLocationState extends State<AddLocation> {
       return BaseModel();
     }
     Map<String, dynamic> body = {
-      "address": _textFullAddress.text,
-      "label": _textAddressLabel.text,
+      "address": _textFullAddress.text.trim(),
+      "label": _textAddressLabel.text.trim(),
       "lat": '$selectLat',
       "lang": '$selectLang',
     };
     setState(() => loading = true);
     try {
-      response = await RestClient(RetroApi().dioData()).addAddressRequest(body);
+      response = await RestClient(RetroApi().dioData()).addAddressRequest(body).timeout(const Duration(seconds: 20));
       if (!mounted) return BaseModel()..data = response;
       if (response.success == true) {
         setState(
@@ -452,9 +457,11 @@ class _AddLocationState extends State<AddLocation> {
             if (widget.returnToPicker) { Navigator.pop(context, true); } else { Navigator.pushReplacementNamed(context, "ShowLocation"); }
           },
         );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Address was not saved. Review your details and retry.')));
       }
-    } catch (error, stacktrace) {
-      print("Exception occur: $error stackTrace: $stacktrace");
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Address save could not be confirmed. Check saved addresses before retrying.')));
       return BaseModel()..setException(ServerError.withError(error: error));
     } finally {
       if (mounted) setState(() => loading = false);
