@@ -4,6 +4,7 @@ import '../brand/care360_navigation_copy.dart';
 
 import 'workforce_access_screen.dart';
 import 'workforce_api.dart';
+import 'workforce_notice_gate.dart';
 
 /// A separate pilot feature. The tile may be visible in Patient, but
 /// sign-up, uploads, employer discovery and messages remain fail-closed
@@ -251,7 +252,11 @@ class _Care360WorkforceLandingState extends State<Care360WorkforceLanding> {
                       Expanded(
                         child: Text(
                           _checked
-                              ? 'Recruitment pilot: not yet open. Explore how it works below.'
+                              ? (!widget.pilotEnabled
+                                  ? 'Workforce is not enabled in this build.'
+                                  : !WorkforceNoticeGate.configured
+                                      ? 'Recruitment privacy notice configuration is missing.'
+                                      : 'Registration is unavailable or the approved notice does not match this deployment. Check again.')
                               : 'Checking recruitment pilot availability...',
                         ),
                       ),
