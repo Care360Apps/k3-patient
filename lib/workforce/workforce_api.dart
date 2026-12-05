@@ -63,9 +63,8 @@ class WorkforceApi {
   Future<bool> applicationsOpen() async {
     try {
       _requireSecureWorkforceOrigin();
-      final response = await _dio.get('workforce/v1/status');
-      final data = _body(response)['data'];
-      return data is Map && data['applications_open'] == true;
+      await _registrationNotice(requireOpen: true);
+      return true;
     } catch (_) {
       return false; // Network uncertainty never opens registrations.
     }
@@ -98,7 +97,7 @@ class WorkforceApi {
     if (!adultAttestation || !acceptedTerms || !['candidate', 'employer'].contains(accountType)) {
       throw const WorkforceApiException('Confirm eligibility and accept the recruitment notice.');
     }
-    final notice = await _registrationNotice();
+    final notice = await _registrationNotice(requireOpen: true);
     await _request(
       'post',
       'workforce/v1/register',
@@ -173,13 +172,16 @@ class WorkforceApi {
         .toList(growable: false);
   }
 
-  Future<String> _registrationNotice() async {
+  Future<String> _registrationNotice({bool requireOpen = false}) async {
     final result = await _request(
       'get',
       'workforce/v1/status',
       authenticated: false,
     );
     final data = result['data'];
+    if (requireOpen && (data is! Map || data['applications_open'] != true)) {
+      throw const WorkforceApiException('Workforce registration is currently unavailable.');
+    }
     final notice = data is Map ? data['notice'] : null;
     final version = notice is Map ? notice['version'] : null;
     if (version is! String ||
