@@ -16,7 +16,9 @@ void main() {
     expect(add, contains('Location selected. Enter the address'));
     expect(add, contains('showCare360PlaceSearch(context)'));
     expect(add, isNot(contains('PlacesAutocomplete.show')));
-    expect(add, contains('if (selectLat != 0.0 && selectLang != 0.0)'));
+    expect(add, contains('if (_hasSelection && validMapCoordinates(selectLat, selectLang))'));
+    expect(add, contains('if (_hasSelection) NearbyMapPin'));
+    expect(add, contains('_textFullAddress.clear()'));
     expect(add, contains('callApiAddAddress()'));
   });
 
