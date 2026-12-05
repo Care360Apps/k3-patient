@@ -111,7 +111,14 @@ class _BookAppointmentState extends State<BookAppointment> {
   bool _freeSubmitting = false;
   String? appliedOfferCode;
   num? hourlyRate;
-  int? selectedDurationMinutes;
+  int? selectedDurationMinutes = 60;
+  int _slotRequest = 0;
+  bool _slotsLoading = false;
+  String? _slotError;
+  bool get _hasCurrentSlot => !_slotsLoading && _slotError == null &&
+      timeIndex != null && timeIndex! >= 0 && timeIndex! < timeList.length &&
+      selectTime != null && selectTime!.isNotEmpty && selectTime != 'null' &&
+      timeList[timeIndex!].startTime == selectTime;
   static const List<int> _durationOptions = [30, 60, 90, 120];
   String? experience = "";
   dynamic rate = 0;
@@ -217,6 +224,7 @@ class _BookAppointmentState extends State<BookAppointment> {
 
   _passDateTime() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     setState(() {
       passBookDate = '$newDateUser';
       passBookTime = '$selectTime';
@@ -1781,7 +1789,7 @@ class _BookAppointmentState extends State<BookAppointment> {
                                                   backgroundColor: Palette.white,
                                                   shape: StadiumBorder(side: BorderSide(color: isSelected ? Palette.blue : Palette.dash_line)),
                                                   onSelected: (selected) {
-                                                    if (!selected) return;
+                                                    if (!selected || _slotsLoading) return;
                                                     setState(() {
                                                       selectedDurationMinutes = mins;
                                                       timeIndex = null;
@@ -1804,6 +1812,11 @@ class _BookAppointmentState extends State<BookAppointment> {
                                               style: _sectionTitleStyle(width),
                                             ),
                                             SizedBox(height: width * 0.02),
+                                            if (_slotsLoading) const LinearProgressIndicator(),
+                                            if (_slotError != null) ...[
+                                              Text(_slotError!, style: const TextStyle(color: Colors.red)),
+                                              TextButton(onPressed: timeSlot, child: const Text('Retry availability')),
+                                            ],
                                             timeList.isNotEmpty
                                                 ? Wrap(
                                                     spacing: width * 0.03,
@@ -1842,6 +1855,7 @@ class _BookAppointmentState extends State<BookAppointment> {
                                                             ),
                                                           ),
                                                           onSelected: (selected) {
+                                                            if (!selected || _slotsLoading || index >= timeList.length) return;
                                                             setState(() {
                                                               timeIndex = index;
                                                               selectTime =
@@ -2696,16 +2710,14 @@ class _BookAppointmentState extends State<BookAppointment> {
                             ),
                   ],
                 ),
-                onPressed: () {
+                onPressed: (_slotsLoading && _currentStep >= 1) || _bookingSubmitting || _paystackSubmitting ? null : () {
                   setState(() {
                     if (_currentStep == 0 && !_hasValidVisit) {
                       Fluttertoast.showToast(msg: 'Select an available consultation type.');
                     } else if (_currentStep == 0 && _step1.currentState!.validate()) {
                       continued();
                     } else if (_currentStep == 1) {
-                      if (selectTime != null &&
-                          selectTime != "" &&
-                          selectTime != "null") {
+                      if (_hasCurrentSlot) {
                         continued();
                       } else {
                         Fluttertoast.showToast(
@@ -2715,6 +2727,10 @@ class _BookAppointmentState extends State<BookAppointment> {
                         );
                       }
                     } else if (_currentStep == 2) {
+                      if (!_hasCurrentSlot || !_hasValidVisit) {
+                        Fluttertoast.showToast(msg: 'Review the available appointment time before paying.');
+                        return;
+                      }
                       if (_checkoutAmount == null || !_checkoutAmount!.isFinite || _checkoutAmount! < 0) {
                         Fluttertoast.showToast(msg: 'Consultation price unavailable.');
                         return;
@@ -2856,7 +2872,13 @@ class _BookAppointmentState extends State<BookAppointment> {
     email: SharedPreferenceHelper.getString(FirestoreConstants.email)!,
   );
 
+  bool _bookingSubmitting = false;
   Future<BaseModel<BookAppointments>> callApiBook() async {
+    if (!mounted || _bookingSubmitting) return BaseModel();
+    if (!_hasCurrentSlot) {
+      Fluttertoast.showToast(msg: 'Appointment availability changed. If you have paid, contact support before retrying.');
+      return BaseModel();
+    }
     // Never submit or charge for a mode the professional did not offer.
     if (!_hasValidVisit) {
       Fluttertoast.showToast(msg: 'This consultation type is unavailable.');
@@ -2904,14 +2926,12 @@ class _BookAppointmentState extends State<BookAppointment> {
       body['is_insured'] = isInsured == true ? 1 : 0;
     }
     // Avoid logging patient identifiers, medical notes and payment details.
-    setState(() {
-      Preferences.onLoading(context);
-    });
+    setState(() => _bookingSubmitting = true);
     try {
       response = await RestClient(RetroApi().dioData()).bookAppointment(body);
+      if (!mounted) return BaseModel()..data = response;
       if (response.success == true) {
         setState(() {
-          Preferences.hideDialog(context);
           bookingId = response.data;
           _passDateTime();
           Fluttertoast.showToast(
@@ -2927,11 +2947,13 @@ class _BookAppointmentState extends State<BookAppointment> {
           Navigator.pushReplacementNamed(context, 'BookSuccess');
         });
       } else {
-        Preferences.hideDialog(context);
+        Fluttertoast.showToast(msg: 'Booking was not confirmed. If you paid, contact support before another payment.');
       }
     } catch (error) {
-      Preferences.hideDialog(context);
+      if (mounted) Fluttertoast.showToast(msg: 'Booking confirmation unavailable. If you paid, do not pay again before checking your order.');
       return BaseModel()..setException(ServerError.withError(error: error));
+    } finally {
+      if (mounted) setState(() => _bookingSubmitting = false);
     }
     return BaseModel()..data = response;
   }
@@ -2984,32 +3006,39 @@ class _BookAppointmentState extends State<BookAppointment> {
   // Call Doctor Time Api //
 
   Future<BaseModel<Timeslot>> timeSlot() async {
-    Timeslot response;
-    Map<String, dynamic> body = {"doctor_id": id, "date": newDate};
+    if (!mounted) return BaseModel();
+    final request = ++_slotRequest;
+    final body = <String, dynamic>{"doctor_id": id, "date": newDate};
     if (selectedDurationMinutes != null && selectedDurationMinutes! > 0) {
       body["duration_minutes"] = selectedDurationMinutes;
     }
     setState(() {
-      loading = true;
+      _slotsLoading = true;
+      _slotError = null;
+      timeIndex = null;
+      selectTime = null;
+      timeList.clear();
     });
     try {
+      final response = await RestClient(RetroApi().dioData()).timeslot(body)
+          .timeout(const Duration(seconds: 30));
+      if (!mounted || request != _slotRequest) return BaseModel()..data = response;
       setState(() {
-        timeList.clear();
-      });
-      response = await RestClient(RetroApi().dioData()).timeslot(body);
-      if (response.success == true) {
-        setState(() {
-          loading = false;
+        if (response.success == true && response.data != null) {
           timeList.addAll(response.data!);
-        });
-      }
-    } catch (error) {
-      setState(() {
-        loading = false;
+        } else {
+          _slotError = 'Availability could not be loaded.';
+        }
       });
+      return BaseModel()..data = response;
+    } catch (error) {
+      if (mounted && request == _slotRequest) {
+        setState(() => _slotError = 'Availability could not be loaded.');
+      }
       return BaseModel()..setException(ServerError.withError(error: error));
+    } finally {
+      if (mounted && request == _slotRequest) setState(() => _slotsLoading = false);
     }
-    return BaseModel()..data = response;
   }
 
   // Call Doctor Detail Api //
@@ -3183,6 +3212,7 @@ class _BookAppointmentState extends State<BookAppointment> {
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(Duration(days: 366)),
     );
+    if (!mounted) return;
     if (newSelectedDate != null) {
       _selectedDate = newSelectedDate;
       date
@@ -3198,8 +3228,8 @@ class _BookAppointmentState extends State<BookAppointment> {
       newDateUser = DateUtil().formattedDate(DateTime.parse(temp));
       // Date Format pass Api
       newDate = DateUtilForPass().formattedDate(DateTime.parse(temp));
+      timeSlot();
     }
-    timeSlot();
   }
 
   // Select Image //
