@@ -253,10 +253,10 @@ class _Care360WorkforceLandingState extends State<Care360WorkforceLanding> {
                         child: Text(
                           _checked
                               ? (!widget.pilotEnabled
-                                  ? 'Workforce is not enabled in this build.'
+                                  ? 'Workforce is not yet open in this build.'
                                   : !WorkforceNoticeGate.configured
                                       ? 'Recruitment privacy notice configuration is missing.'
-                                      : 'Registration is unavailable or the approved notice does not match this deployment. Check again.')
+                                      : 'Registration is not yet open or the approved notice does not match this deployment. Check again.')
                               : 'Checking recruitment pilot availability...',
                         ),
                       ),
