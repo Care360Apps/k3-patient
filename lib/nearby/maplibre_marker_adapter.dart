@@ -16,3 +16,8 @@ class NearbyMapPin {
   final String? subtitle;
   final VoidCallback? onTap;
 }
+
+/// Reject non-finite, out-of-range and legacy unspecified (0,0) coordinates.
+bool validMapCoordinates(double? latitude, double? longitude) =>
+    latitude != null && longitude != null && latitude.isFinite && longitude.isFinite &&
+    latitude.abs() <= 90 && longitude.abs() <= 180 && !(latitude == 0 && longitude == 0);
