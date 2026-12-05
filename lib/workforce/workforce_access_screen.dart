@@ -239,7 +239,7 @@ class _WorkforceAccessScreenState extends State<WorkforceAccessScreen> {
                   title: const Text('I am at least 18 years old'),
                   contentPadding: EdgeInsets.zero,
                   value: _adult,
-                  onChanged: (v) => setState(() => _adult = v ?? false),
+                  onChanged: _busy ? null : (v) => setState(() => _adult = v ?? false),
                 ),
                 WorkforceDataUseNotice(accountType: widget.accountType),
                 CheckboxListTile(
@@ -250,12 +250,12 @@ class _WorkforceAccessScreenState extends State<WorkforceAccessScreen> {
                     'privacy notice and agree to the profile verification process',
                   ),
                   subtitle: const Text(
-                    'Your consent to appear in talent search is requested '
+                    'Permission to share your profile with verified employers is requested '
                     'separately after verification.',
                   ),
                   contentPadding: EdgeInsets.zero,
                   value: _terms,
-                  onChanged: !WorkforceNoticeGate.configured
+                  onChanged: _busy || !WorkforceNoticeGate.configured
                       ? null
                       : (v) => setState(() => _terms = v ?? false),
                 ),
