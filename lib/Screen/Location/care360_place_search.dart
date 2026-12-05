@@ -96,6 +96,7 @@ class _Care360PlaceSearchSheetState extends State<Care360PlaceSearchSheet> {
   Timer? _debounce;
   int _sequence = 0;
   bool _loading = false;
+  bool _resolving = false;
   String? _message;
   List<Care360PlaceSuggestion> _results = const [];
 
@@ -119,7 +120,7 @@ class _Care360PlaceSearchSheetState extends State<Care360PlaceSearchSheet> {
       return;
     }
     _debounce = Timer(const Duration(milliseconds: 400), () async {
-      if (!mounted || seq != _sequence) return;
+      if (!mounted || seq != _sequence || _resolving) return;
       setState(() {
         _loading = true;
         _message = null;
@@ -144,19 +145,23 @@ class _Care360PlaceSearchSheetState extends State<Care360PlaceSearchSheet> {
   }
 
   Future<void> _select(Care360PlaceSuggestion place) async {
-    if (_loading) return;
+    if (_loading || _resolving) return;
+    _debounce?.cancel();
+    final seq = ++_sequence;
     setState(() {
+      _resolving = true;
       _loading = true;
       _message = null;
     });
     try {
       final selected = await _gateway.resolve(place.id, _sessionToken);
-      if (!mounted) return;
+      if (!mounted || seq != _sequence) return;
       Navigator.of(context).pop(selected);
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _loading = false;
+        _resolving = false;
         _message = 'Could not load this address. Choose another or select a point on the map.';
       });
     }
@@ -193,6 +198,7 @@ class _Care360PlaceSearchSheetState extends State<Care360PlaceSearchSheet> {
                 hintText: 'e.g. Keffi General Hospital',
                 border: OutlineInputBorder(),
               ),
+              enabled: !_resolving,
               onChanged: _schedule,
             ),
             if (_loading) const LinearProgressIndicator(),
