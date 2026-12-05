@@ -222,18 +222,16 @@ class _BookAppointmentState extends State<BookAppointment> {
     });
   }
 
-  _passDateTime() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      passBookDate = '$newDateUser';
-      passBookTime = '$selectTime';
-      passBookID = '$bookingId';
-      prefs.setString('BookDate', passBookDate);
-      prefs.setString('BookTime', passBookTime);
-      prefs.setString('BookID', passBookID);
-      prefs.setString('BookIsProvider', _isProviderBooking ? '1' : '0');
-    });
+  Future<void> _passDateTime() async {
+    final bookedDate = '$newDateUser';
+    final bookedTime = '$selectTime';
+    final bookedId = '$bookingId';
+    final bookedProvider = _isProviderBooking ? '1' : '0';
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('BookDate', bookedDate);
+    await prefs.setString('BookTime', bookedTime);
+    await prefs.setString('BookID', bookedId);
+    await prefs.setString('BookIsProvider', bookedProvider);
   }
 
   String? paymentToken = "";
@@ -2931,9 +2929,10 @@ class _BookAppointmentState extends State<BookAppointment> {
       response = await RestClient(RetroApi().dioData()).bookAppointment(body);
       if (!mounted) return BaseModel()..data = response;
       if (response.success == true) {
+        bookingId = response.data;
+        await _passDateTime();
+        if (!mounted) return BaseModel()..data = response;
         setState(() {
-          bookingId = response.data;
-          _passDateTime();
           Fluttertoast.showToast(
             msg: _isProviderBooking
                 ? getTranslated(
