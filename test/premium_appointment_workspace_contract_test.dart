@@ -11,5 +11,12 @@ void main() {
     expect(booking, contains('FocusScope.of(context).unfocus()'));
     expect(booking, contains('MaterialLocalizations.of(context).backButtonTooltip'));
     expect(booking, contains('onStepContinue: continued'));
+    expect(booking, contains('final request = ++_slotRequest'));
+    expect(booking, contains('request != _slotRequest'));
+    expect(booking, contains('timeIndex = null;'));
+    expect(booking, contains('selectTime = null;'));
+    expect(booking, contains('if (!_hasCurrentSlot || !_hasValidVisit)'));
+    expect(booking, contains('if (!mounted || _bookingSubmitting)'));
+    expect(booking, contains('Retry availability'));
   });
 }
