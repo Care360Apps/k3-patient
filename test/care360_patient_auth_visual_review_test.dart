@@ -62,7 +62,7 @@ void main() {
     ]) {
       expect(code, contains(key));
     }
-    expect(code, contains("onPressed: () => Navigator.pushNamed(context, 'SignUp')"));
+    expect(code, contains("onPressed: _loginInProgress ? null : () => Navigator.pushNamed(context, 'SignUp')"));
     expect(code, contains("Navigator.pushNamed(context, 'ForgotPasswordScreen')"));
     expect(code, contains('callForLogin();'));
     expect(code, contains("Navigator.pushReplacementNamed(context, \"Home\")"));
