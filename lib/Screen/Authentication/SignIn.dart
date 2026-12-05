@@ -178,6 +178,7 @@ class _SignInState extends State<SignIn> {
             child: TextFormField(
               key: const Key('care360-signin-email'),
               controller: emailController,
+              readOnly: _loginInProgress,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.username, AutofillHints.email],
@@ -213,6 +214,7 @@ class _SignInState extends State<SignIn> {
             child: TextFormField(
               key: const Key('care360-signin-password'),
               controller: passwordController,
+              readOnly: _loginInProgress,
               obscureText: _isHidden,
               keyboardType: TextInputType.visiblePassword,
               textInputAction: TextInputAction.done,
@@ -241,7 +243,7 @@ class _SignInState extends State<SignIn> {
                     _isHidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                     color: const Color(0xFF526F77),
                   ),
-                  onPressed: () => setState(() => _isHidden = !_isHidden),
+                  onPressed: _loginInProgress ? null : () => setState(() => _isHidden = !_isHidden),
                 ),
               ),
               validator: (value) => (value?.isEmpty ?? true)
@@ -254,7 +256,6 @@ class _SignInState extends State<SignIn> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: SizedBox(
               width: double.infinity,
-              height: 52,
               child: ElevatedButton(
                 key: const Key('care360-signin-submit'),
                 onPressed: (Care360ConnectionError.isOfflinePreview(Apis.baseUrl) ||
@@ -266,6 +267,7 @@ class _SignInState extends State<SignIn> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF087D76),
                   foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(52),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(13),
                   ),
@@ -287,7 +289,7 @@ class _SignInState extends State<SignIn> {
           const SizedBox(height: 7),
           TextButton(
             key: const Key('care360-signin-forgot-password'),
-            onPressed: () => Navigator.pushNamed(context, 'ForgotPasswordScreen'),
+            onPressed: _loginInProgress ? null : () => Navigator.pushNamed(context, 'ForgotPasswordScreen'),
             child: Text(
               getTranslated(context, AppString.signIn_forgotPassword_button).toString(),
               style: const TextStyle(
@@ -309,7 +311,7 @@ class _SignInState extends State<SignIn> {
               ),
               TextButton(
                 key: const Key('care360-signin-create-account'),
-                onPressed: () => Navigator.pushNamed(context, 'SignUp'),
+                onPressed: _loginInProgress ? null : () => Navigator.pushNamed(context, 'SignUp'),
                 child: Text(
                   getTranslated(context, AppString.signIn_signUp_button).toString(),
                   style: const TextStyle(
@@ -329,20 +331,18 @@ class _SignInState extends State<SignIn> {
   Future<BaseModel<Login>> callForLogin() async {
     if (_loginInProgress) return BaseModel<Login>();
     setState(() => _loginInProgress = true);
+    FocusScope.of(context).unfocus();
     Login response;
     Map<String, dynamic> body = {
-      "email": emailController.text.toString(),
+      "email": emailController.text.trim(),
       "password": passwordController.text.toString(),
       "device_token": SharedPreferenceHelper.getString(Preferences.device_token),
     };
 
-    setState(() {
-      Preferences.onLoading(context);
-    });
     try {
       response = await RestClient(RetroApi2().dioData2()).loginRequest(body);
+      if (!mounted) return BaseModel<Login>()..data = response;
       if (response.success == true) {
-        Preferences.hideDialog(context);
         await SharedPreferenceHelper.setString(FirestoreConstants.email, response.data!.email!);
         // Never persist login credentials; Firebase Auth maintains its own session.
         await SharedPreferenceHelper.setString(FirestoreConstants.nickname, response.data!.name!);
@@ -404,6 +404,7 @@ class _SignInState extends State<SignIn> {
 
         final verifyValue = response.data!.verify;
         final idValue = response.data!.id;
+        if (!mounted) return BaseModel<Login>()..data = response;
         setState(() {
           verify = verifyValue;
           id = idValue;
@@ -430,7 +431,6 @@ class _SignInState extends State<SignIn> {
         );
       } else {
         setState(() {
-          Preferences.hideDialog(context);
           Fluttertoast.showToast(
             msg: '${response.msg}',
             toastLength: Toast.LENGTH_SHORT,
@@ -442,7 +442,6 @@ class _SignInState extends State<SignIn> {
       }
     } catch (error) {
       if (mounted) {
-        Preferences.hideDialog(context);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(Care360ConnectionError.describe(error, apiBaseUrl: Apis.baseUrl)),
         ));

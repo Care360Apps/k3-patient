@@ -369,7 +369,7 @@ class _MyAppState extends State<MyApp> {
                 // from disconnected synthetic builds. Language options remain
                 // visible inside the offline-only review hub; no service-backed
                 // screens, overlays or state are mounted by that hub.
-                if (!k3OfflineSynthetic)
+                if (!k3OfflineSynthetic && MediaQuery.viewInsetsOf(context).bottom == 0)
                   PositionedDirectional(
                   end: 10,
                   bottom: 64,
