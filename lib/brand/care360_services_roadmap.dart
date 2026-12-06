@@ -1,3 +1,4 @@
+import '../family_care/family_care_preview.dart';
 import '../Screen/Setting/HealthWallet.dart';
 import '../const/prefConstatnt.dart';
 import '../const/preference.dart';
@@ -34,10 +35,9 @@ class Care360ServicesRoadmap extends StatelessWidget {
       const Divider(),
       const Text('Upcoming services', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
-      const Text('These planned modules are not available in this release. Your existing care services remain in their current menus.'),
-      if (!professional) ...[
-        _entry(context, Care360PlannedModule.familyCare, 'Family Care', 'Planned support for pregnancy, newborns and new parents, plus help at home during recovery and for older adults.', '2.0', Icons.family_restroom),
-      ],
+      const Text('Upcoming services aren’t available yet. Existing care services remain in their current menus.'),
+      if (!professional)
+        const FamilyCareComingSoonTile(key: ValueKey(Care360PlannedModule.familyCare)),
       if (professional)
         _entry(context, Care360PlannedModule.organizations, 'Organization management', 'Planned tools for verified practices, teams and healthcare organizations.', '2.0', Icons.business_outlined),
       const Divider(),
