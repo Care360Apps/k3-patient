@@ -67,5 +67,15 @@
   "care360_dir_pharmacies_description": "Nemo ayyukan magunguna a kusa",
   "care360_dir_laboratories_description": "Nemo dakunan gwaje-gwaje da gwaje-gwajensu",
   "care360_workforce_title": "Workforce",
-  "care360_workforce_subtitle": "Ayyukan lafiya da daukar ma'aikata — samfotin gwaji"
+  "care360_workforce_subtitle": "Ayyukan lafiya da daukar ma'aikata — samfotin gwaji",
+  "language_picker_title": "Zaɓi harshe",
+  "language_picker_semantics": "Canja harshe",
+  "language_picker_error": "An kasa canja harshe. Da fatan za a sake gwadawa.",
+  "changePassword_confirmPassword": "Tabbatar da kalmar sirri",
+  "changePassword_newPassword": "Sabuwar kalmar sirri",
+  "changePassword_oldPassword": "Tsohuwar kalmar sirri",
+  "forgotPassword_resetPassword_button": "Sake saita kalmar sirri",
+  "home_viewAll": "Duba duka",
+  "profile_dateOfBirth": "Ranar haihuwa",
+  "profile_name": "Sunan farko"
 }

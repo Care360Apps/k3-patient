@@ -67,5 +67,15 @@
   "care360_dir_pharmacies_description": "Wá àwọn iṣẹ́ oògùn nítòsí",
   "care360_dir_laboratories_description": "Wá yàrá ìdánwò àti ìdánwò tó wà",
   "care360_workforce_title": "Workforce",
-  "care360_workforce_subtitle": "Iṣẹ́ ìlera àti ìgbàṣeṣẹ́ — àwòkọ́ṣe ìdánwò"
+  "care360_workforce_subtitle": "Iṣẹ́ ìlera àti ìgbàṣeṣẹ́ — àwòkọ́ṣe ìdánwò",
+  "language_picker_title": "Yan èdè",
+  "language_picker_semantics": "Yí èdè padà",
+  "language_picker_error": "A kò lè yí èdè padà. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i.",
+  "changePassword_confirmPassword": "Jẹ́rìí ọ̀rọ̀ aṣínà",
+  "changePassword_newPassword": "Ọ̀rọ̀ aṣínà tuntun",
+  "changePassword_oldPassword": "Ọ̀rọ̀ aṣínà àtijọ́",
+  "forgotPassword_resetPassword_button": "Ṣètò ọ̀rọ̀ aṣínà padà",
+  "home_viewAll": "Wo gbogbo rẹ̀",
+  "profile_dateOfBirth": "Ọjọ́ ìbí",
+  "profile_name": "Orúkọ àkọ́kọ́"
 }

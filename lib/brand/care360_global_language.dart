@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../localization/language_localization.dart';
+
 /// Persistent nonclinical language selection. The root Navigator owns
 /// the dialog overlay; MaterialApp.builder lives ABOVE Navigator's Overlay,
 /// and must never create popup routes using its own context.
@@ -61,10 +63,10 @@ class _Care360GlobalLanguageSwitchState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 18, 16, 8),
-                child: Text('Choose language',
-                    style: TextStyle(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
+                child: Text((LanguageLocalization.of(sheetContext)?.getTranslateValue('language_picker_title') ?? 'Choose language'),
+                    style: const TextStyle(
                         fontSize: 18, fontWeight: FontWeight.bold)),
               ),
               for (final entry
@@ -105,8 +107,7 @@ class _Care360GlobalLanguageSwitchState
             ? null
             : ScaffoldMessenger.maybeOf(state.context);
         messenger?.showSnackBar(
-          const SnackBar(content: Text(
-              'Could not change language. Please try again.')),
+          SnackBar(content: Text((LanguageLocalization.of(context)?.getTranslateValue('language_picker_error') ?? 'Could not change language. Please try again.'))),
         );
       }
     } finally {
@@ -121,7 +122,7 @@ class _Care360GlobalLanguageSwitchState
       borderRadius: BorderRadius.circular(28),
       elevation: 2,
       child: Semantics(
-        label: 'Change language',
+        label: (LanguageLocalization.of(context)?.getTranslateValue('language_picker_semantics') ?? 'Change language'),
         button: true,
         child: IconButton(
           key: const Key('care360-language-every-screen'),

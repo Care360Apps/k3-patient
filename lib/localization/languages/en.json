@@ -455,5 +455,8 @@
   "care360_dir_pharmacies_description": "Find nearby medicine services",
   "care360_dir_laboratories_description": "Search labs and available tests",
   "care360_workforce_title": "Workforce",
-  "care360_workforce_subtitle": "Healthcare careers and hiring — pilot preview"
+  "care360_workforce_subtitle": "Healthcare careers and hiring — pilot preview",
+  "language_picker_title": "Choose language",
+  "language_picker_semantics": "Change language",
+  "language_picker_error": "Could not change language. Please try again."
 }
