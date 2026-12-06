@@ -1,17 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:doctro_patient/const/preference.dart';
 import 'package:doctro_patient/brand/care360_services_roadmap.dart';
 
 void main() {
-  testWidgets('Planned services cannot open unfinished workflows', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Care360ServicesRoadmap()));
-    final wallet = find.byKey(const ValueKey(Care360PlannedModule.healthWallet));
-    expect(wallet, findsOneWidget);
-    expect(tester.widget<ListTile>(wallet).onTap, isNull);
-    await tester.tap(wallet);
-    await tester.pump();
-    expect(find.text('Upcoming services'), findsOneWidget);
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await SharedPreferenceHelper.init(offlineSandbox: true);
   });
+
+  testWidgets('Guests can explore Family Care without opening protected services',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Care360ServicesRoadmap()));
+    expect(find.byKey(const Key('roadmap-health-wallet')), findsNothing);
+    final familyCare = find.byKey(const ValueKey(Care360PlannedModule.familyCare));
+    await tester.ensureVisible(familyCare);
+    await tester.tap(familyCare);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Who needs care?'), findsOneWidget);
+    expect(find.textContaining('referrals are not available yet'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Upcoming services'), findsOneWidget);
+  }, timeout: const Timeout(Duration(seconds: 30)));
 
   testWidgets('Professional roadmap stays readable on a narrow large-text screen', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
