@@ -123,25 +123,36 @@ jobs:
         if: steps.scope.outputs.build == 'true'
         run: >-
           flutter build apk --debug
-          --target-platform=android-arm64
+          --target-platform=android-x64 --split-per-abi
           --dart-define=K3_BUILD_ENV=staging
           --dart-define-from-file="${{ runner.temp }}/k3_offline_dart_defines.json"
       - name: Package isolated APK
         if: steps.scope.outputs.build == 'true'
         run: |
-          test -s build/app/outputs/flutter-apk/app-debug.apk
+          apk=build/app/outputs/flutter-apk/app-x86_64-debug.apk
+          test -s "$apk"
+          python3 - "$apk" <<'PY'
+          import sys
+          import zipfile
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              with archive.open("lib/x86_64/libflutter.so") as engine:
+                  header = engine.read(20)
+              if header[:6] != b"\x7fELF\x02\x01" or int.from_bytes(header[18:20], "little") != 62:
+                  raise SystemExit("The packaged Flutter engine is not x86-64")
+          PY
           mkdir -p dist
-          ln build/app/outputs/flutter-apk/app-debug.apk dist/k3-offline-sandbox-debug.apk
+          ln "$apk" dist/care360-patient-offline-x86_64-debug.apk
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
           cat > dist/README.txt <<'TXT'
           K3 synthetic OFFLINE debug build. It is deliberately disconnected
           from K3 production and staging API/Firebase services. This APK is
-          for ARM64 Android installation and compilation checks only (not x86 emulators), NOT clinical testing,
+          for x86-64 Android emulators and offline layout checks only, NOT clinical testing,
           payments, real user accounts, or App Store/Play Store submission.
           TXT
       - uses: actions/upload-artifact@v4
         if: steps.scope.outputs.build == 'true'
         with:
-          name: k3-offline-android-debug-apk
+          name: care360-patient-offline-x86-64-apk
           path: dist/
           retention-days: 5
           if-no-files-found: error
