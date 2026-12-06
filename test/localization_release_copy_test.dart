@@ -1,4 +1,5 @@
 import 'package:doctro_patient/localization/language_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,11 +26,17 @@ void main() {
   });
 
   testWidgets('Arabic assets load in a right-to-left MaterialApp', (tester) async {
+    const arabic = Locale('ar');
+    // Load real asset data outside the widget test's fake clock.
+    final localization = await tester.runAsync(
+      () => LanguageLocalization.delegate.load(arabic),
+    );
+    expect(localization, isNotNull);
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('ar'),
       supportedLocales: const [Locale('en'), Locale('ar')],
-      localizationsDelegates: const [
-        LanguageLocalization.delegate,
+      localizationsDelegates: [
+        _LoadedArabicDelegate(localization!),
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
@@ -46,4 +53,21 @@ void main() {
     expect(title, findsOneWidget);
     expect(Directionality.of(tester.element(title)), TextDirection.rtl);
   });
+}
+
+class _LoadedArabicDelegate extends LocalizationsDelegate<LanguageLocalization> {
+  const _LoadedArabicDelegate(this.localization);
+
+  final LanguageLocalization localization;
+
+  @override
+  bool isSupported(Locale locale) => locale.languageCode == 'ar';
+
+  @override
+  Future<LanguageLocalization> load(Locale locale) =>
+      SynchronousFuture<LanguageLocalization>(localization);
+
+  @override
+  bool shouldReload(_LoadedArabicDelegate old) =>
+      !identical(old.localization, localization);
 }
