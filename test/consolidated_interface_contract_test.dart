@@ -13,7 +13,9 @@ void main() {
     expect(sign, contains('CircularProgressIndicator'));
     expect(main, contains('MediaQuery.viewInsetsOf(context).bottom == 0'));
     expect(language, contains('SingleChildScrollView'));
-    expect(language, contains("label: 'Change language'"));
+    expect(language, contains('child: Semantics('));
+    expect(language, contains("getTranslateValue('language_picker_semantics')"));
+    expect(language, contains("?? 'Change language'"));
     expect(language, isNot(contains("tooltip: 'Change language'")));
     expect(sign, isNot(contains('Preferences.hideDialog(context)'))); 
   });
