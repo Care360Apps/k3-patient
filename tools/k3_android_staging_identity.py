@@ -36,7 +36,7 @@ def verify_endpoint(value: str) -> None:
     u = urlsplit(value)
     host = (u.hostname or "").lower()
     # The production server must never be the Android staging target.
-    if (u.scheme != "https" or u.path != "/api/" or not host or
+    if (u.scheme != "https" or (u.path != "/api/" and value != "https://staging.care360hms.com/device-qa/api/") or not host or
             u.port not in (None, 443) or u.username or u.password or
             u.query or u.fragment or not _is_staging_host(host)):
         raise ValueError("An approved HTTPS staging API URL ending /api/ is required")
