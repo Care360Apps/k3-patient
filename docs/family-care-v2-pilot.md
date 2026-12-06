@@ -16,4 +16,4 @@ Family Care is the family-facing Care360 service. Workforce is separate: recruit
 - Review Patient copy and tested locales; do not machine-publish clinical content. Test real data only after the privacy and operational gates are approved. Use synthetic fixtures for staging.
 - Before launch, assign who reviews guidance, owns each referral, verifies caregiver credentials and handles escalations. Publish only accepted service paths, not all paths by default.
 
-Targeted preview test: `flutter test test/family_care/family_care_preview_test.dart`. No Family Care service activation, new API, partner outreach, booking or separate APK from this branch.
+Targeted preview test: `flutter test test/family_care_preview_test.dart`. No Family Care service activation, new API, partner outreach, booking or separate APK from this branch.
