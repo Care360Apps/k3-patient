@@ -28,7 +28,7 @@ def choose_android_client(obj, package):
 def prepare(platform, source, destination, api_url, android_package=None):
     parsed = urlsplit(api_url)
     if (parsed.scheme != "https" or not parsed.hostname
-            or parsed.path != "/api/" or parsed.query or parsed.fragment
+            or (parsed.path != "/api/" and not (platform == "android" and api_url == "https://staging.care360hms.com/device-qa/api/")) or parsed.query or parsed.fragment
             or parsed.username or parsed.password):
         raise ValueError("Expected HTTPS staging API URL ending in /api/")
 
