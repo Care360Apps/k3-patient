@@ -93,7 +93,10 @@ class _MedicinePaymentState extends State<MedicinePayment> {
       _pharmacyId = _cart.first.pharmacyId ?? 0;
       if (_pharmacyId <= 0 || _cart.any((item) =>
           item.pharmacyId != _pharmacyId || (item.medicineId ?? 0) <= 0 ||
-          (item.quantity ?? 0) <= 0)) throw StateError('Invalid cart');
+          (item.quantity ?? 0) <= 0)) {
+        _notice('A cart item is missing valid pharmacy details. Return to your cart, remove the affected item and add it again from the pharmacy. No payment was started.');
+        return;
+      }
       final attachments = _cart.map((item) => item.prescriptionFilePath)
           .whereType<String>().where((path) => !const ['', 'null', 'N_A'].contains(path)).toSet();
       if (attachments.length == 1 && await File(attachments.single).exists()) {
