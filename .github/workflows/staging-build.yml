@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   android:
-    if: ${{ inputs.platform == 'android' && vars.K3_STAGING_API_VERIFIED == 'true' }}
+    if: ${{ inputs.platform == 'android' && github.ref == 'refs/heads/qa/connected-bluestacks-x64' && vars.K3_DEVICE_QA_API_VERIFIED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -44,12 +44,12 @@ jobs:
           printf '%s' "$FIREBASE_JSON_B64" | base64 -d > android/app/google-services.json
       - name: Prepare isolated Android staging identity (never replace Play installation)
         env:
-          K3_STAGING_API_URL: ${{ secrets.K3_STAGING_API_URL }}
+          K3_STAGING_API_URL: https://staging.care360hms.com/device-qa/api/
           K3_APPROVED_STAGING_FIREBASE_PROJECT_ID: ${{ vars.K3_STAGING_FIREBASE_PROJECT_ID }}
         run: python3 tools/k3_android_staging_identity.py --firebase android/app/google-services.json
       - name: Create staging compile-time configuration
         env:
-          K3_STAGING_API_URL: ${{ secrets.K3_STAGING_API_URL }}
+          K3_STAGING_API_URL: https://staging.care360hms.com/device-qa/api/
         run: python3 tools/k3_staging_config.py --platform android --firebase android/app/google-services.json --out "$RUNNER_TEMP/k3_staging.json" --android-package com.cnu.patient.k3staging
       - name: Enable Swift Package Manager for iOS-only plugins
         run: flutter config --enable-swift-package-manager
