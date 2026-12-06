@@ -1,3 +1,6 @@
+import '../Screen/Setting/HealthWallet.dart';
+import '../const/prefConstatnt.dart';
+import '../const/preference.dart';
 import '../trains/trains_catalogue.dart';
 import '../workforce/workforce_landing.dart';
 import 'package:flutter/material.dart';
@@ -17,12 +20,22 @@ class Care360ServicesRoadmap extends StatelessWidget {
     body: ListView(padding: const EdgeInsets.all(16), children: [
       ListTile(leading: const Icon(Icons.school_outlined), title: const Text('Training'), subtitle: const Text('CNU and SpeakOut course catalogue'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const TrainsCatalogue()))),
       ListTile(leading:const Icon(Icons.work_outline),title:const Text('Workforce & CNU training'),subtitle:const Text('Career profiles, verified hiring and course requests'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const Care360WorkforceLanding()))),
+      if (!professional && SharedPreferenceHelper.getBoolean(Preferences.is_logged_in) == true)
+        ListTile(
+          key: const Key('roadmap-health-wallet'),
+          leading: const Icon(Icons.folder_outlined),
+          title: const Text('Health Wallet'),
+          subtitle: const Text('Your existing care records and medicine orders'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const HealthWalletScreen(),
+          )),
+        ),
       const Divider(),
       const Text('Upcoming services', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
       const Text('These planned modules are not available in this release. Your existing care services remain in their current menus.'),
       if (!professional) ...[
-        _entry(context, Care360PlannedModule.healthWallet, 'Health Wallet', 'A future place for your consultation records, prescriptions and reports with controlled sharing.', '1.2', Icons.folder_shared_outlined),
         _entry(context, Care360PlannedModule.familyCare, 'Family Care', 'Planned care for dependents with verified caregiver authority and appropriate consent.', '1.2', Icons.family_restroom),
       ],
       if (professional)

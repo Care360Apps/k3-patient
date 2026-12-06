@@ -1,5 +1,6 @@
 import 'package:doctro_patient/FirebaseProviders/auth_provider.dart';
 import 'package:doctro_patient/Screen/Authentication/SignIn.dart';
+import 'package:doctro_patient/Screen/Setting/HealthWallet.dart';
 import 'package:doctro_patient/api/retrofit_Api.dart';
 import 'package:doctro_patient/api/base_model.dart';
 import 'package:doctro_patient/api/network_api.dart';
@@ -130,6 +131,17 @@ class _SettingState extends State<Setting> {
                   ),
                   child: Column(
                     children: [
+                      ListTile(
+                        key: const Key('patient-health-wallet'),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => const HealthWalletScreen(),
+                        )),
+                        leading: Icon(Icons.account_balance_wallet_outlined, color: Palette.blue),
+                        title: const Text('Health Wallet'),
+                        subtitle: const Text('Care records and medicine orders'),
+                        trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Palette.dark_grey),
+                      ),
+                      Divider(height: 1, thickness: 1, color: Palette.dark_white),
                       ListTile(
                         key: const Key('patient-enable-notifications'),
                         onTap: _notificationRequestBusy ? null : _requestNotifications,
