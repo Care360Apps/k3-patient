@@ -36,7 +36,7 @@ class Care360ServicesRoadmap extends StatelessWidget {
       const SizedBox(height: 8),
       const Text('These planned modules are not available in this release. Your existing care services remain in their current menus.'),
       if (!professional) ...[
-        _entry(context, Care360PlannedModule.familyCare, 'Family Care', 'Planned home care with vetted caregivers, plus caregiver applications and training.', '2.0', Icons.family_restroom),
+        _entry(context, Care360PlannedModule.familyCare, 'Family Care', 'Planned support for pregnancy, newborns and new parents, plus help at home during recovery and for older adults.', '2.0', Icons.family_restroom),
       ],
       if (professional)
         _entry(context, Care360PlannedModule.organizations, 'Organization management', 'Planned tools for verified practices, teams and healthcare organizations.', '2.0', Icons.business_outlined),
