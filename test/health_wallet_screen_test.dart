@@ -24,7 +24,8 @@ void main() {
     await tester.tap(find.text(recordTitle));
     await tester.pumpAndSettle();
     expect(find.text('Appointment history'), findsOneWidget);
-    await tester.pageBack();
+    // The synthetic destination deliberately has no AppBar or Back button.
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Medicine orders'));
     await tester.pumpAndSettle();
