@@ -67,5 +67,15 @@
   "care360_dir_pharmacies_description": "Trouver des pharmacies à proximité",
   "care360_dir_laboratories_description": "Rechercher des laboratoires et des examens",
   "care360_workforce_title": "Workforce",
-  "care360_workforce_subtitle": "Emplois et recrutement en santé — aperçu pilote"
+  "care360_workforce_subtitle": "Emplois et recrutement en santé — aperçu pilote",
+  "language_picker_title": "Choisir la langue",
+  "language_picker_semantics": "Changer de langue",
+  "language_picker_error": "Impossible de changer de langue. Veuillez réessayer.",
+  "changePassword_confirmPassword": "Confirmer le mot de passe",
+  "changePassword_newPassword": "Nouveau mot de passe",
+  "changePassword_oldPassword": "Ancien mot de passe",
+  "forgotPassword_resetPassword_button": "Réinitialiser le mot de passe",
+  "home_viewAll": "Tout afficher",
+  "profile_dateOfBirth": "Date de naissance",
+  "profile_name": "Prénom"
 }

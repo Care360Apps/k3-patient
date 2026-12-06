@@ -220,56 +220,84 @@ class _Care360PartnerShowcaseState extends State<Care360PartnerShowcase>
                 ),
               ),
               clipBehavior: Clip.antiAlias,
-              child: Stack(fit: StackFit.expand, children: [
-                if (img != null) Align(alignment: Alignment.centerRight,
-                  child: FractionallySizedBox(widthFactor: .60, heightFactor: 1,
-                    child: Image.network(img.toString(), fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink()))),
-                if (img != null) const Positioned.fill(child: DecoratedBox(
-                  decoration: BoxDecoration(gradient: LinearGradient(
-                    colors: [Color(0xFFF7FBFA), Color(0xFFF7FBFA), Color(0x00F7FBFA)],
-                    stops: [0, .40, .68])))),
-                Align(alignment: Alignment.centerLeft, child: FractionallySizedBox(
-                  widthFactor: img == null ? 1 : .53,
-                  child: Padding(padding: const EdgeInsets.all(14), child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
                   children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: accent.withOpacity(.10),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 5),
-                        child: Text(slide.sponsored ? 'Sponsored' : 'Partner',
-                          style: TextStyle(fontSize: 11,
-                            fontWeight: FontWeight.w800, color: accent)),
+                    Expanded(
+                      flex: img == null ? 1 : 11,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: accent.withOpacity(.10),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 5),
+                              child: Text(slide.sponsored ? 'Sponsored' : 'Partner',
+                                style: TextStyle(fontSize: 11,
+                                  fontWeight: FontWeight.w800, color: accent)),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(slide.title, maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 19,
+                              height: 1.15, fontWeight: FontWeight.w800,
+                              color: Color(0xFF122D43))),
+                          const SizedBox(height: 5),
+                          Text(slide.subtitle, maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12, height: 1.35,
+                              color: Color(0xFF3A5565))),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 5,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text('Explore service',
+                                style: TextStyle(fontWeight: FontWeight.w700,
+                                  fontSize: 12, color: accent)),
+                              Icon(Icons.open_in_new, size: 14, color: accent),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Text(slide.title, maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 19,
-                        height: 1.15, fontWeight: FontWeight.w800,
-                        color: Color(0xFF122D43))),
-                    const SizedBox(height: 5),
-                    Text(slide.subtitle, maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, height: 1.35,
-                        color: Color(0xFF3A5565))),
-                    const SizedBox(height: 10),
-                    Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text('Explore service',
-                        style: TextStyle(fontWeight: FontWeight.w700,
-                          fontSize: 12, color: accent)),
-                      const SizedBox(width: 5),
-                      Icon(Icons.open_in_new, size: 14, color: accent),
-                    ]),
+                    if (img != null) ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 9,
+                        child: SizedBox(
+                          height: 164,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: const Color(0xFFD8E6E9)),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Image.network(
+                                img.toString(),
+                                fit: BoxFit.contain,
+                                alignment: Alignment.center,
+                                excludeFromSemantics: true,
+                                errorBuilder: (_, __, ___) => Icon(
+                                  Icons.business_outlined, color: accent),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
-                )))),
-              ]),
+                ),
+              ),
             ),
           ),
         ),
@@ -312,7 +340,7 @@ class _Care360PartnerShowcaseState extends State<Care360PartnerShowcase>
           onEnter: (_) { _hovered = true; _resetTimer(); },
           onExit: (_) { _hovered = false; _resetTimer(); },
           child: SizedBox(
-            height: 230 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.4),
+            height: 254 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.4),
             child: PageView.builder(
               key: const ValueKey('care360-partner-carousel'),
               controller: _pages,

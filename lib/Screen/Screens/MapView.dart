@@ -14,9 +14,7 @@ import 'package:doctro_patient/Screen/Provider/ProviderDetail.dart';
 import 'package:doctro_patient/Screen/Screens/Laboratory.dart';
 import 'package:flutter/material.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' show LatLng;
-import 'package:modal_progress_hud_nsn/modal_progress_hud_nsn.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../const/Palette.dart';
 import '../../nearby/nearby_on_duty_service.dart';
@@ -34,7 +32,7 @@ class _MapViewState extends State<MapView> {
   List<HospitalData> hospitalList = [];
   List<LabData> labList = [];
   List<ProviderModel> providerList = [];
-  bool loading = true;
+  bool _loadingLocation = true;
   final Set<String> _directoryErrors = {};
   bool _refreshing = false;
   bool _canShowUserLocation = false;
@@ -91,13 +89,14 @@ class _MapViewState extends State<MapView> {
       _lat = prefs.getString('lat');
       _lang = prefs.getString('lang');
       _canShowUserLocation = permissionGranted;
+      _loadingLocation = false;
     });
-    await _fetchAll();
+    if (_hasValidChosenLocation) await _fetchAll();
   }
 
   Future<void> _fetchAll() async {
     if (!mounted || _refreshing) return;
-    setState(() { loading = true; _refreshing = true; _directoryErrors.clear(); });
+    setState(() { _refreshing = true; _directoryErrors.clear(); });
     try {
       await Future.wait([
         _fetchDoctors(),
@@ -106,7 +105,7 @@ class _MapViewState extends State<MapView> {
         _fetchLabs(),
       ]);
     } finally {
-      if (mounted) setState(() { loading = false; _refreshing = false; });
+      if (mounted) setState(() => _refreshing = false);
     }
   }
 
@@ -456,48 +455,55 @@ class _MapViewState extends State<MapView> {
         foregroundColor: Palette.white,
         elevation: 0,
       ),
-      body: ModalProgressHUD(
-        inAsyncCall: loading || _onDutyLoading,
-        opacity: 0.6,
-        progressIndicator: SpinKitFadingCircle(color: Palette.blue, size: 50),
-        child: Builder(
-          builder: (context) {
-            if (!_hasValidChosenLocation) {
-              return _buildNoLocationView();
-            }
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-              children: [
-                _buildCategoryFilters(),
-                if (_onDutyOnly) ...[const SizedBox(height: 8), _buildServiceFilters()],
-                const SizedBox(height: 8),
-                _buildLegendCard(),
-                if (_directoryErrors.isNotEmpty && !_onDutyOnly)
-                  ListTile(
-                    title: Text('Unable to load: ${_directoryErrors.join(', ')}'),
-                    subtitle: const Text('Other available services remain visible.'),
-                    trailing: IconButton(tooltip: 'Retry directories', onPressed: _refreshing ? null : _fetchAll, icon: const Icon(Icons.refresh)),
-                  ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 360,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: MapLibreNearbyMap(
-                      latitude: _getInitialPosition().latitude,
-                      longitude: _getInitialPosition().longitude,
-                      pins: _buildMarkers(),
-                      showAttribution: false,
-                      showDeviceLocation: _canShowUserLocation,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _buildSummaryCard(),
-              ],
-            );
-          },
-        ),
+      body: Builder(
+        builder: (context) {
+          if (_loadingLocation) {
+            return Center(child: CircularProgressIndicator(color: Palette.blue));
+          }
+          if (!_hasValidChosenLocation) {
+            return _buildNoLocationView();
+          }
+          return ListView(  
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),  
+            children: [  
+              _buildCategoryFilters(),  
+              if (_onDutyOnly) ...[const SizedBox(height: 8), _buildServiceFilters()],  
+              const SizedBox(height: 8),  
+              _buildLegendCard(),  
+              if (_onDutyOnly ? _onDutyLoading : _refreshing) ...[  
+                const SizedBox(height: 8),  
+                LinearProgressIndicator(  
+                  color: Palette.blue,  
+                  semanticsLabel: _onDutyOnly  
+                      ? 'Checking professional availability'  
+                      : 'Loading nearby services',  
+                ),  
+              ],  
+              if (_directoryErrors.isNotEmpty && !_onDutyOnly)  
+                ListTile(  
+                  title: Text('Unable to load: ${_directoryErrors.join(', ')}'),  
+                  subtitle: const Text('Other available services remain visible.'),  
+                  trailing: IconButton(tooltip: 'Retry directories', onPressed: _refreshing ? null : _fetchAll, icon: const Icon(Icons.refresh)),  
+                ),  
+              const SizedBox(height: 12),  
+              SizedBox(  
+                height: 360,  
+                child: ClipRRect(  
+                  borderRadius: BorderRadius.circular(20),  
+                  child: MapLibreNearbyMap(  
+                    latitude: _getInitialPosition().latitude,  
+                    longitude: _getInitialPosition().longitude,  
+                    pins: _buildMarkers(),  
+                    showAttribution: false,  
+                    showDeviceLocation: _canShowUserLocation,  
+                  ),  
+                ),  
+              ),  
+              const SizedBox(height: 12),  
+              _buildSummaryCard(),  
+            ],  
+          );
+        },
       ),
     );
   }
@@ -771,10 +777,12 @@ class _MapViewState extends State<MapView> {
             SizedBox(
               height: 92,
               child: nearest.isEmpty
-                  ? const Center(child: Text(
-                      'No professionals are listed for this filter and location.',
+                  ? Center(child: Text(
+                      (_onDutyOnly ? _onDutyLoading : _refreshing)
+                          ? 'Looking for professionals near this location…'
+                          : 'No professionals are listed for this filter and location.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12, color: Colors.black54)))
+                      style: const TextStyle(fontSize: 12, color: Colors.black54)))
                   : ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: nearest.length,

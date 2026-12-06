@@ -67,5 +67,15 @@
   "care360_dir_pharmacies_description": "Chọta ọrụ ọgwụ dị nso",
   "care360_dir_laboratories_description": "Chọọ ụlọ nyocha na ule dịnụ",
   "care360_workforce_title": "Workforce",
-  "care360_workforce_subtitle": "Ọrụ ahụike na mbanye ọrụ — nlele nnwale"
+  "care360_workforce_subtitle": "Ọrụ ahụike na mbanye ọrụ — nlele nnwale",
+  "language_picker_title": "Họrọ asụsụ",
+  "language_picker_semantics": "Gbanwee asụsụ",
+  "language_picker_error": "Enweghị ike ịgbanwe asụsụ. Biko nwaa ọzọ.",
+  "changePassword_confirmPassword": "Kwenye okwuntughe",
+  "changePassword_newPassword": "Okwuntughe ọhụrụ",
+  "changePassword_oldPassword": "Okwuntughe ochie",
+  "forgotPassword_resetPassword_button": "Tọọ okwuntughe ọzọ",
+  "home_viewAll": "Lee ha niile",
+  "profile_dateOfBirth": "Ụbọchị ọmụmụ",
+  "profile_name": "Aha mbụ"
 }
