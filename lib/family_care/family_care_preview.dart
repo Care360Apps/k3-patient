@@ -1,6 +1,23 @@
 import 'package:flutter/material.dart';
 
-/// Internal preview only. No network, clinical content, bookings or user data.
+class FamilyCareComingSoonTile extends StatelessWidget {
+  const FamilyCareComingSoonTile({super.key});
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      leading: const Icon(Icons.family_restroom),
+      title: const Text('Family Care'),
+      subtitle: const Text('Coming soon · Explore six ways we plan to support families'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => const FamilyCarePreview(),
+      )),
+    ),
+  );
+}
+
+/// Public information only. No network, clinical content, bookings or user data.
 class FamilyCarePreview extends StatelessWidget {
   const FamilyCarePreview({super.key});
 
@@ -13,7 +30,7 @@ class FamilyCarePreview extends StatelessWidget {
         children: [
           Text('Who needs care?', style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 8),
-          const Text('Internal preview. Services and referrals are not open.'),
+          const Text('Coming soon in Family Care. These services and referrals are not available yet.'),
           const SizedBox(height: 16),
           for (final path in _paths)
             Card(
@@ -32,7 +49,7 @@ class FamilyCarePreview extends StatelessWidget {
                         const SizedBox(height: 12),
                         Text(path.purpose),
                         const SizedBox(height: 24),
-                        const Text('No referrals or bookings are available in this preview.'),
+                        const Text('Coming soon. Referrals and bookings are not available yet.'),
                       ],
                     )),
                   ),
