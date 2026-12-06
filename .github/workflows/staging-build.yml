@@ -58,11 +58,32 @@ jobs:
       - name: Enforce environment-defined API URL in Retrofit code
         run: python3 tools/k3_rewrite_generated_url.py
       - name: Android debug build (must use verified staging API config)
-        run: flutter build apk --debug --dart-define=K3_BUILD_ENV=staging --dart-define-from-file="$RUNNER_TEMP/k3_staging.json"
+        run: >-
+          flutter build apk --debug --target-platform=android-x64 --split-per-abi
+          --dart-define=K3_BUILD_ENV=staging --dart-define-from-file="$RUNNER_TEMP/k3_staging.json"
+      - name: Verify staging x86-64 APK and record checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-x86_64-debug.apk
+          test -s "$apk"
+          python3 - "$apk" <<'PY'
+          import sys
+          import zipfile
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              with archive.open("lib/x86_64/libflutter.so") as engine:
+                  data = engine.read(20)
+              if data[:6] != b"\x7fELF\x02\x01" or int.from_bytes(data[18:20], "little") != 62:
+                  raise SystemExit("Expected x86-64 Flutter engine")
+          PY
+          mkdir -p dist
+          cp "$apk" dist/k3-patient-connected-staging-x86_64-debug.apk
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: k3-staging-android-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: k3-patient-connected-staging-x86-64-apk
+          path: dist/
+          if-no-files-found: error
           retention-days: 3
   ios:
     if: ${{ inputs.platform == 'ios' && vars.K3_STAGING_API_VERIFIED == 'true' }}
