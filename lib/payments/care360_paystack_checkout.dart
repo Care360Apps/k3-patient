@@ -12,6 +12,7 @@ class Care360PaystackCheckout {
   static Future<String?> start(
     BuildContext context, {
     required num amount,
+    Future<void> Function(String reference)? beforeOpen,
   }) async {
     if (_opening) return null;
     _opening = true;
@@ -25,6 +26,7 @@ class Care360PaystackCheckout {
         RetroApi().dioData(),
         apiBase: Uri.parse(Apis.baseUrl),
       ).initialize(amount: amount, currency: currency.toUpperCase());
+      if (beforeOpen != null) await beforeOpen(session.reference);
       if (!context.mounted) return null;
       return await Navigator.of(context).push<String>(
         MaterialPageRoute(builder: (_) => _PaystackPage(session: session)),

@@ -1,12 +1,28 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 void main() {
-  test('Medicine checkout guards missing payment selection and optional prescription', () {
+  test('Medicine checkout quotes before payment and persists the same request for recovery', () {
     final source = File('lib/Screen/Payment/MedicinePayment.dart').readAsStringSync();
-    expect(source, contains('Medicine checkout'));
-    expect(source, contains('loading || _paystackSubmitting || _payment == null'));
-    expect(source, contains('if (listData.isEmpty)'));
-    expect(source, contains("prescriptionFilePath ?? ''"));
-    expect(source, contains('Care360PaystackCheckout.start'));
+    final helper = File('lib/payments/care360_paystack_checkout.dart').readAsStringSync();
+    expect(source, contains("resolve('medicine_quote')"));
+    expect(source, contains("quote['checkout_ready'] != true"));
+    expect(source, contains("quote['online_checkout_ready'] != true"));
+    expect(source, contains('order_request_id'));
+    expect(source, contains('expected_total'));
+    expect(source, contains('FlutterSecureStorage'));
+    expect(source, contains('beforeOpen:'));
+    expect(source, contains("resolve('medicine_prescription_stage')"));
+    expect(source, contains("attempt['prescription_upload_id'] = key"));
+    expect(source.indexOf('await _stagePrescription(attempt)'), lessThan(source.indexOf('Care360PaystackCheckout.start(')));
+    expect(source, contains("quote['secure_prescription_ready'] != true"));
+    expect(source, contains('Check payment and retry order confirmation'));
+    expect(source, contains("resolve('medicine_checkout_status')"));
+    expect(source, contains("case 'payment_verified':"));
+    expect(source, contains("case 'payment_pending':"));
+    final retry = source.split('Future<void> _retryConfirmation()')[1].split('@override')[0];
+    expect(retry, isNot(contains('Care360PaystackCheckout.start')));
+    expect(retry, isNot(contains('_storage.delete')));
+    expect(source, contains("resolve('book_medicine')"));
+    expect(helper.indexOf('await beforeOpen(session.reference)'), lessThan(helper.indexOf('Navigator.of(context).push<String>')));
   });
 }

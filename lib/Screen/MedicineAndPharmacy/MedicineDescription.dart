@@ -76,18 +76,18 @@ class _MedicineDescriptionState extends State<MedicineDescription> {
   void initState() {
     super.initState();
     id = widget.id;
-    callApiMedicine();
     dbService = new DBService();
     model = new ProductModel();
-
-    _getPharamacyId();
+    callApiMedicine();
   }
 
-  _getPharamacyId() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
+  Future<void> _loadMatchingPharmacyDeliveryDetails() async {
+    final prefs = await SharedPreferences.getInstance();
+    // Cached delivery details belong only to the matching pharmacy. Never
+    // use them to decide which pharmacy owns an item in the cart.
+    if (!mounted || prefs.getInt('pharamacyId') != pharamacyId) return;
     setState(
       () {
-        pharamacyId = prefs.getInt('pharamacyId');
         shippingStatus = prefs.getInt('ShippingStatus');
         pharmacyLat = prefs.getString('pharmacyLat');
         pharmacyLang = prefs.getString('pharmacyLang');
@@ -450,6 +450,10 @@ class _MedicineDescriptionState extends State<MedicineDescription> {
             ),
             onPressed: () {
               if (SharedPreferenceHelper.getBoolean(Preferences.is_logged_in) == true) {
+                if (visibility && !isInCart && (pharamacyId ?? 0) <= 0) {
+                  Fluttertoast.showToast(msg: 'This item has no verified pharmacy. Reopen the item and try again.');
+                  return;
+                }
                 if (prescriptionRequired == 0) {
                   if (visibility == true && isInCart == false) {
                     if (pharamacyId == listOfPharmacyId || listOfPharmacyId == 0) {
@@ -747,6 +751,8 @@ class _MedicineDescriptionState extends State<MedicineDescription> {
             () {
               loading = false;
               medicineId = response.data!.id;
+              pharamacyId = response.data!.pharmacyId;
+              _loadMatchingPharmacyDeliveryDetails();
               medicineName = response.data!.name;
               medicinePricePrStrip = response.data!.pricePrStrip;
               medicineDescription = response.data!.description;
