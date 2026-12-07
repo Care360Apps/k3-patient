@@ -21,6 +21,7 @@ import '../../nearby/nearby_on_duty_service.dart';
 import '../../nearby/maplibre_configuration.dart';
 import '../../nearby/maplibre_marker_adapter.dart';
 import '../../nearby/maplibre_nearby_map.dart';
+import '../../nearby/nearby_detail_navigation.dart';
 
 class MapView extends StatefulWidget {
   @override
@@ -33,6 +34,17 @@ class _MapViewState extends State<MapView> {
   List<LabData> labList = [];
   List<ProviderModel> providerList = [];
   bool _loadingLocation = true;
+  bool _detailOpen = false;
+
+  Future<void> _openMapDetail(WidgetBuilder builder) async {
+    if (!mounted || _detailOpen) return;
+    await openNearbyDetail(
+      context: context,
+      suspendMap: () => setState(() => _detailOpen = true),
+      resumeMap: () => setState(() => _detailOpen = false),
+      builder: builder,
+    );
+  }
   final Set<String> _directoryErrors = {};
   bool _refreshing = false;
   bool _canShowUserLocation = false;
@@ -333,11 +345,9 @@ class _MapViewState extends State<MapView> {
             subtitle: 'Accepting requests · about '
                 '${professional.distanceKm.toStringAsFixed(1)} km',
           onTap: () {
-            Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => professional.role == 'doctor'
-                  ? DoctorDetail(id: professional.id)
-                  : ProviderDetail(id: professional.id),
-            ));
+            _openMapDetail((_) => professional.role == 'doctor'
+                ? DoctorDetail(id: professional.id)
+                : ProviderDetail(id: professional.id));
           },
         ));
       }
@@ -353,12 +363,7 @@ class _MapViewState extends State<MapView> {
               title: doctor.name ?? 'Doctor',
               subtitle: doctor.treatment?.name,
             onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => DoctorDetail(id: doctor.id),
-                ),
-              );
+              _openMapDetail((_) => DoctorDetail(id: doctor.id));
             },
           ),
         );
@@ -376,12 +381,7 @@ class _MapViewState extends State<MapView> {
               title: provider.name ?? 'Provider',
               subtitle: provider.providerType?.name,
             onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ProviderDetail(id: provider.id),
-                ),
-              );
+              _openMapDetail((_) => ProviderDetail(id: provider.id));
             },
           ),
         );
@@ -398,12 +398,7 @@ class _MapViewState extends State<MapView> {
 
             title: hospital.name ?? 'Hospital', subtitle: hospital.address,
             onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => HospitalDetailScreen(hospital: hospital),
-                ),
-              );
+              _openMapDetail((_) => HospitalDetailScreen(hospital: hospital));
             },
           ),
         );
@@ -420,12 +415,7 @@ class _MapViewState extends State<MapView> {
 
             title: lab.name ?? 'Lab', subtitle: lab.address,
             onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => LabDetailScreen(lab: lab),
-                ),
-              );
+              _openMapDetail((_) => LabDetailScreen(lab: lab));
             },
           ),
         );
@@ -490,7 +480,7 @@ class _MapViewState extends State<MapView> {
                 height: 360,  
                 child: ClipRRect(  
                   borderRadius: BorderRadius.circular(20),  
-                  child: MapLibreNearbyMap(  
+                  child: _detailOpen ? const SizedBox.expand() : MapLibreNearbyMap(  
                     latitude: _getInitialPosition().latitude,  
                     longitude: _getInitialPosition().longitude,  
                     pins: _buildMarkers(),  
@@ -671,10 +661,9 @@ class _MapViewState extends State<MapView> {
               ? 'Doctor · accepting requests'
               : 'Provider · accepting requests',
           distanceKm: professional.distanceKm,
-          onOpen: () => Navigator.push(context, MaterialPageRoute<void>(
-              builder: (_) => professional.role == 'doctor'
-                  ? DoctorDetail(id: professional.id)
-                  : ProviderDetail(id: professional.id))),
+          onOpen: () => _openMapDetail((_) => professional.role == 'doctor'
+              ? DoctorDetail(id: professional.id)
+              : ProviderDetail(id: professional.id)),
         ));
       }
       result.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
@@ -689,8 +678,7 @@ class _MapViewState extends State<MapView> {
           title: doctor.name ?? 'Doctor',
           type: 'Doctor',
           distanceKm: distance,
-          onOpen: () => Navigator.push(context, MaterialPageRoute(
-              builder: (_) => DoctorDetail(id: doctor.id))),
+          onOpen: () => _openMapDetail((_) => DoctorDetail(id: doctor.id)),
         ));
       }
     }
@@ -703,8 +691,7 @@ class _MapViewState extends State<MapView> {
           title: provider.name ?? 'Care provider',
           type: provider.providerType?.name ?? 'Care provider',
           distanceKm: distance,
-          onOpen: () => Navigator.push(context, MaterialPageRoute(
-              builder: (_) => ProviderDetail(id: provider.id))),
+          onOpen: () => _openMapDetail((_) => ProviderDetail(id: provider.id)),
         ));
       }
     }
