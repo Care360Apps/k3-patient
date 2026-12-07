@@ -66,6 +66,82 @@ class SharedPreferenceHelper {
 
   static bool getBoolean(String key) => _preferences.getBool(key) ?? false;
 
+  /// Read an identifier stored as either an integer or a legacy decimal string.
+  /// SharedPreferences typed getters throw if the persisted value has another type.
+  static int getStoredPositiveId(String key) {
+    final value = _preferences.get(key);
+    final int? parsed;
+    if (value is int) {
+      parsed = value;
+    } else if (value is String) {
+      final normalized = value.trim();
+      parsed = RegExp(r'^[0-9]+
+    return _preferences.getInt("$key") ?? 0;
+  }
+
+  static Future setInt(String key, int value) async {
+    return await _preferences.setInt("$key", value);
+  }
+
+  static Future<void> clearPref() async {
+    // Do not race account logout/deletion navigation with disk persistence.
+    await _preferences.clear();
+  }
+
+  static Future setSecureString(String key, String value) async {
+    final trimmed = value.trim();
+    _secureCache[key] = trimmed;
+    try {
+      await _secureStorage.write(key: key, value: trimmed);
+    } catch (_) {}
+    await _preferences.remove(key);
+  }
+
+  static Future<String?> getSecureString(String key) async {
+    final cached = _secureCache[key];
+    if (!_isBlank(cached)) {
+      return cached;
+    }
+    try {
+      final secureValue = await _secureStorage.read(key: key);
+      if (!_isBlank(secureValue)) {
+        _secureCache[key] = secureValue!.trim();
+        return _secureCache[key];
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Synchronous read of a secure value loaded during [init] or set since.
+  static String? peekSecureString(String key) {
+    final cached = _secureCache[key];
+    return _isBlank(cached) ? null : cached;
+  }
+
+  static Future deleteSecureString(String key) async {
+    _secureCache.remove(key);
+    try {
+      await _secureStorage.delete(key: key);
+    } catch (_) {}
+    await _preferences.remove(key);
+  }
+
+  static Future clearSecure() async {
+    _secureCache.clear();
+    try {
+      await _secureStorage.deleteAll();
+    } catch (_) {}
+  }
+}
+).hasMatch(normalized)
+          ? int.tryParse(normalized, radix: 10)
+          : null;
+    } else {
+      parsed = null;
+    }
+    return parsed != null && parsed > 0 ? parsed : 0;
+  }
+
   static int getInt(dynamic key) {
     return _preferences.getInt("$key") ?? 0;
   }
