@@ -38,8 +38,8 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.6)), child: child!),
       home: const Care360ServicesRoadmap(professional: true)));
-    await tester.scrollUntilVisible(find.text('Workforce & CNU training'), 180);
-    expect(find.text('Workforce & CNU training'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Workforce'), 180);
+    expect(find.text('Workforce'), findsOneWidget);
     expect(find.byKey(const ValueKey(Care360PlannedModule.familyCare)), findsNothing);
     await tester.drag(find.byType(ListView), const Offset(0, -800));
     await tester.pump();
