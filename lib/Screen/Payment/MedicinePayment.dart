@@ -38,6 +38,7 @@ class _MedicinePaymentState extends State<MedicinePayment> {
   String _delivery = 'Pharmacy', _method = 'COD';
   bool _busy = true, _ready = false, _cod = false, _paystack = false;
   bool _shipping = false;
+  bool _prescriptionSelectionNeedsReview = false;
   int _userId = 0, _pharmacyId = 0, _addressId = 0;
   String _address = '';
 
@@ -101,6 +102,9 @@ class _MedicinePaymentState extends State<MedicinePayment> {
           .whereType<String>().where((path) => !const ['', 'null', 'N_A'].contains(path)).toSet();
       if (attachments.length == 1 && await File(attachments.single).exists()) {
         _prescriptionPath = attachments.single;
+      } else if (attachments.isNotEmpty) {
+        _prescriptionSelectionNeedsReview = true;
+        _notice('Select a prescription PDF before continuing. The saved cart attachments could not be used.');
       }
       _addressId = SharedPreferenceHelper.getInt('addressId');
       _address = SharedPreferenceHelper.getString('Address') ?? '';
@@ -160,7 +164,11 @@ class _MedicinePaymentState extends State<MedicinePayment> {
       if (path == null || item.size < 5 || item.size > 10 * 1024 * 1024) {
         _notice('Choose a valid PDF no larger than 10 MB.'); return;
       }
-      setState(() { _prescriptionPath = path; _message = null; });
+      setState(() {
+        _prescriptionPath = path;
+        _prescriptionSelectionNeedsReview = false;
+        _message = null;
+      });
     } catch (_) { _notice('Unable to select a PDF.'); }
     finally { if (mounted) setState(() => _busy = false); }
   }
@@ -187,7 +195,8 @@ class _MedicinePaymentState extends State<MedicinePayment> {
   }
 
   Future<void> _reviewAndPay() async {
-    if (_busy || !_ready || _pending != null || !_sameUser()) return;
+    if (_busy || !_ready || _pending != null ||
+        _prescriptionSelectionNeedsReview || !_sameUser()) return;
     setState(() { _busy = true; _message = null; _quote = null; });
     try {
       if (_delivery == 'Home' && _addressId <= 0) {
@@ -406,7 +415,7 @@ class _MedicinePaymentState extends State<MedicinePayment> {
         const Text('Other medicine payment methods and discounts are temporarily unavailable until server integration is verified.'),
         if (_quote != null) ListTile(title:const Text('Latest quoted total'),subtitle:Text('${_quote!['currency']} ${_quote!['total']}')),
         const SizedBox(height:16),
-        FilledButton(onPressed:_busy||(!_cod&&!_paystack)?null:_reviewAndPay,child:const Text('Review verified total')),
+        FilledButton(onPressed:_busy||_prescriptionSelectionNeedsReview||(!_cod&&!_paystack)?null:_reviewAndPay,child:const Text('Review verified total')),
       ],
     ]),
   );
