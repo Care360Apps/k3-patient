@@ -52,7 +52,7 @@ class _MedicinePaymentState extends State<MedicinePayment> {
   }
 
   bool _sameUser() => _userId > 0 &&
-      SharedPreferenceHelper.getInt(Preferences.userId) == _userId;
+      SharedPreferenceHelper.getStoredPositiveId(Preferences.userId) == _userId;
 
   void _checkApi() {
     final local = kDebugMode && _base.scheme == 'http' &&
@@ -67,7 +67,7 @@ class _MedicinePaymentState extends State<MedicinePayment> {
   Future<void> _load() async {
     try {
       _checkApi();
-      _userId = SharedPreferenceHelper.getInt(Preferences.userId);
+      _userId = SharedPreferenceHelper.getStoredPositiveId(Preferences.userId);
       final token = await SharedPreferenceHelper.getSecureString(Preferences.auth_token);
       if (!_sameUser() || token == null || token.isEmpty) {
         throw StateError('Account unavailable');
