@@ -66,6 +66,23 @@ class SharedPreferenceHelper {
 
   static bool getBoolean(String key) => _preferences.getBool(key) ?? false;
 
+  /// Reads an account ID persisted as either an integer or a decimal string.
+  static int getStoredPositiveId(String key) {
+    final value = _preferences.get(key);
+    final int? parsed;
+    if (value is int) {
+      parsed = value;
+    } else if (value is String) {
+      final normalized = value.trim();
+      parsed = RegExp(r'^[0-9]+$').hasMatch(normalized)
+          ? int.tryParse(normalized, radix: 10)
+          : null;
+    } else {
+      parsed = null;
+    }
+    return parsed != null && parsed > 0 ? parsed : 0;
+  }
+
   static int getInt(dynamic key) {
     return _preferences.getInt("$key") ?? 0;
   }

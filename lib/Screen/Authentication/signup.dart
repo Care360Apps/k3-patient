@@ -176,7 +176,7 @@ class _SignUpState extends State<SignUp> {
                                 return getTranslated(context, AppString.signUp_email_validator1).toString();
                               }
                               if (!RegExp(r"^[a-zA-Z0-9.a-zA-Z0-9!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+").hasMatch(value)) {
-                                return getTranslated(context, AppString.signUp_email_validator1).toString();
+                                return getTranslated(context, AppString.signUp_email_validator2).toString();
                               }
                               return null;
                             },

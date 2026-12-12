@@ -455,5 +455,13 @@
   "care360_dir_pharmacies_description": "Find nearby medicine services",
   "care360_dir_laboratories_description": "Search labs and available tests",
   "care360_workforce_title": "Workforce",
-  "care360_workforce_subtitle": "Healthcare careers and hiring — pilot preview"
+  "care360_workforce_subtitle": "Healthcare careers and hiring — pilot preview",
+  "language_picker_title": "Choose language",
+  "language_picker_semantics": "Change language",
+  "language_picker_error": "Could not change language. Please try again.",
+  "care360_nearby_eyebrow": "CARE360  •  HEALTHCARE",
+  "care360_nearby_title": "Care closer to home",
+  "care360_nearby_description": "Find nearby doctors, care providers and facilities.",
+  "care360_nearby_action": "Find nearby care",
+  "care360_nearby_semantics": "Find nearby care. Explore doctors, providers and facilities."
 }

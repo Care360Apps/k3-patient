@@ -7,6 +7,11 @@ on:
         type: choice
         required: true
         options: [android, ios]
+      secure_consultation_pilot:
+        description: 'Android: use the verified staging secure consultation backend (synthetic QA only)'
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -58,14 +63,26 @@ jobs:
       - name: Enforce environment-defined API URL in Retrofit code
         run: python3 tools/k3_rewrite_generated_url.py
       - name: Android debug build (must use verified staging API config)
-        run: flutter build apk --debug --dart-define=K3_BUILD_ENV=staging --dart-define-from-file="$RUNNER_TEMP/k3_staging.json"
+        env:
+          SECURE_CONSULTATION_REQUESTED: ${{ inputs.secure_consultation_pilot }}
+          SECURE_CONSULTATION_VERIFIED: ${{ vars.K3_STAGING_SECURE_CONSULTATION_VERIFIED }}
+        run: |
+          pilot=false
+          if [ "$SECURE_CONSULTATION_REQUESTED" = 'true' ]; then
+            if [ "$SECURE_CONSULTATION_VERIFIED" != 'true' ]; then
+              echo 'Secure consultation backend has not been verified for staging.'
+              exit 1
+            fi
+            pilot=true
+          fi
+          flutter build apk --debug --dart-define=K3_BUILD_ENV=staging --dart-define="K3_SECURE_CONSULTATION_PILOT=$pilot" --dart-define-from-file="$RUNNER_TEMP/k3_staging.json"
       - uses: actions/upload-artifact@v4
         with:
           name: k3-staging-android-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 3
   ios:
-    if: ${{ inputs.platform == 'ios' && vars.K3_STAGING_API_VERIFIED == 'true' }}
+    if: ${{ inputs.platform == 'ios' && !inputs.secure_consultation_pilot && vars.K3_STAGING_API_VERIFIED == 'true' }}
     runs-on: macos-latest
     timeout-minutes: 70
     steps:

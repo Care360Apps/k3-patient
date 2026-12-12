@@ -998,7 +998,7 @@ class _HomeState extends State<Home> {
                                 Navigator.popAndPushNamed(context, 'Courses');
                               },
                               title: Text(
-                                'Trains',
+                                'Training',
                                 style: TextStyle(
                                   fontSize: 16,
                                   color: Palette.dark_blue,
