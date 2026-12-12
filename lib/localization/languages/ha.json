@@ -146,5 +146,13 @@
   "care360_nearby_title": "Kulawar lafiya kusa da gida",
   "care360_nearby_description": "Nemo likitoci, masu ba da kulawa da cibiyoyin lafiya a kusa.",
   "care360_nearby_action": "Nemo kulawar lafiya a kusa",
-  "care360_nearby_semantics": "Nemo kulawar lafiya a kusa. Duba likitoci, masu ba da kulawa da cibiyoyin lafiya."
+  "care360_nearby_semantics": "Nemo kulawar lafiya a kusa. Duba likitoci, masu ba da kulawa da cibiyoyin lafiya.",
+  "no_message_hereYet": "Babu saƙo a nan tukuna…",
+  "chats_doctor_fallback": "Likita",
+  "call_history": "Tarihin kira",
+  "doctorDetail_review": "Bita",
+  "pharamacy_sunday": "Lahadi",
+  "chats": "Saƙonni",
+  "courses_detail_title": "Bayanan kwas",
+  "pharamacy_monday_saturday": "Litinin - Asabar"
 }

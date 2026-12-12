@@ -146,5 +146,9 @@
   "care360_nearby_title": "Nlekọta ahụike dị nso n'ụlọ",
   "care360_nearby_description": "Chọta ndị dọkịta, ndị na-enye nlekọta na ụlọ ọrụ ahụike dị nso.",
   "care360_nearby_action": "Chọta nlekọta ahụike dị nso",
-  "care360_nearby_semantics": "Chọta nlekọta ahụike dị nso. Lelee ndị dọkịta, ndị na-enye nlekọta na ụlọ ọrụ ahụike."
+  "care360_nearby_semantics": "Chọta nlekọta ahụike dị nso. Lelee ndị dọkịta, ndị na-enye nlekọta na ụlọ ọrụ ahụike.",
+  "no_message_hereYet": "Enweghị ozi ebe a ugbu a…",
+  "chats_doctor_fallback": "Dọkịta",
+  "call_history": "Akụkọ oku",
+  "courses_detail_title": "Nkọwa ọmụmụ"
 }
