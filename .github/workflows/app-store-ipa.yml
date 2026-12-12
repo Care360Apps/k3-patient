@@ -12,6 +12,7 @@ permissions:
   contents: read
 jobs:
   archive:
+    if: github.ref == 'refs/heads/main'
     runs-on: macos-latest
     timeout-minutes: 90
     environment: app-store-build
@@ -26,27 +27,43 @@ jobs:
           VERSION: ${{ inputs.version_name }}
           BUILD: ${{ inputs.build_number }}
           FIREBASE: ${{ secrets.K3_PROD_IOS_FIREBASE_PLIST_B64 }}
-          API: ${{ secrets.K3_PROD_API_URL }}
-          PROJECT: ${{ vars.K3_PRODUCTION_FIREBASE_PROJECT_ID }}
+          K3_BUILD_ENV: production
+          K3_API_BASE_URL: ${{ secrets.K3_PROD_API_URL }}
+          K3_IOS_LATEST_BUILD_NUMBER: ${{ vars.K3_IOS_LATEST_BUILD_NUMBER }}
+          K3_REQUIRE_WORKFORCE_NOTICE: 'true'
+          K3_ENABLE_WORKFORCE_IN_BUILD: 'true'
+          K3_WORKFORCE_PRIVACY_NOTICE_URL: ${{ vars.K3_WORKFORCE_PRIVACY_NOTICE_URL }}
+          K3_WORKFORCE_PRIVACY_NOTICE_VERSION: ${{ vars.K3_WORKFORCE_PRIVACY_NOTICE_VERSION }}
+          K3_PRODUCTION_FIREBASE_PROJECT_ID: ${{ vars.K3_PRODUCTION_FIREBASE_PROJECT_ID }}
+          K3_STAGING_FIREBASE_PROJECT_ID: ${{ vars.K3_STAGING_FIREBASE_PROJECT_ID }}
         run: |
           set -euo pipefail
           umask 077
           python3 tools/k3_preflight.py
           python3 tools/k3_notification_preflight.py
-          printf '%s' "$FIREBASE" | base64 -D > ios/Runner/GoogleService-Info.plist
-          python3 - <<'PY'
-          import os, re, plistlib, json, pathlib
-          from urllib.parse import urlsplit
-          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', os.environ['VERSION'])
-          assert re.fullmatch(r'[1-9][0-9]*', os.environ['BUILD'])
-          u=urlsplit(os.environ['API'])
-          assert u.scheme=='https' and u.hostname and u.path=='/api/' and not (u.username or u.password or u.query or u.fragment)
-          d=plistlib.loads(pathlib.Path('ios/Runner/GoogleService-Info.plist').read_bytes())
-          assert d['BUNDLE_ID']=='com.cnu.patient'
-          assert os.environ['PROJECT'] and d['PROJECT_ID']==os.environ['PROJECT']
-          vals=dict(K3_API_BASE_URL=os.environ['API'],K3_FIREBASE_API_KEY=d['API_KEY'],K3_FIREBASE_APP_ID=d['GOOGLE_APP_ID'],K3_FIREBASE_SENDER_ID=d['GCM_SENDER_ID'],K3_FIREBASE_PROJECT_ID=d['PROJECT_ID'],K3_FIREBASE_STORAGE_BUCKET=d.get('STORAGE_BUCKET',''))
-          pathlib.Path(os.environ['RUNNER_TEMP'],'release.json').write_text(json.dumps(vals))
+          PYTHONPATH=tools python3 - <<'PY'
+          import os
+          import pathlib
+          import re
+          import subprocess
+          from k3_ios_release_preflight import validate_source, validate_version
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', os.environ['VERSION']):
+              raise SystemExit('Expected iOS version in major.minor.patch format')
+          validate_version(os.environ['K3_IOS_LATEST_BUILD_NUMBER'], os.environ['BUILD'])
+          if not os.environ['K3_STAGING_FIREBASE_PROJECT_ID'].strip():
+              raise SystemExit('Verified staging Firebase project required to prove production separation')
+          ios = pathlib.Path('ios')
+          runner = ios / 'Runner'
+          validate_source(ios / 'Runner.xcodeproj/project.pbxproj', runner / 'Info.plist',
+                          runner / 'RunnerRelease.entitlements', ios / 'Podfile', runner / 'AppDelegate.swift')
+          xcode = subprocess.check_output(['xcodebuild', '-version'], text=True)
+          sdk = subprocess.check_output(['xcrun', '--sdk', 'iphoneos', '--show-sdk-version'], text=True).strip()
+          match = re.search(r'^Xcode ([0-9]+)(?:\.[0-9]+)*\s*$', xcode, re.MULTILINE)
+          if not match or int(match[1]) < 26 or not re.fullmatch(r'[0-9]+(?:\.[0-9]+)*', sdk) or int(sdk.split('.')[0]) < 26:
+              raise SystemExit('App Store submissions require Xcode 26+ and an iOS 26+ device SDK')
           PY
+          printf '%s' "$FIREBASE" | base64 -D > ios/Runner/GoogleService-Info.plist
+          python3 tools/k3_production_config.py --platform ios --firebase ios/Runner/GoogleService-Info.plist --out "$RUNNER_TEMP/release.json"
       - name: Install distribution identity and provisioning profiles
         env:
           CERT: ${{ secrets.K3_IOS_DISTRIBUTION_P12_B64 }}
