@@ -146,5 +146,13 @@
   "care360_nearby_title": "Des soins près de chez vous",
   "care360_nearby_description": "Trouvez des médecins, des prestataires et des établissements de santé à proximité.",
   "care360_nearby_action": "Trouver des soins à proximité",
-  "care360_nearby_semantics": "Trouvez des soins à proximité. Découvrez les médecins, les prestataires et les établissements."
+  "care360_nearby_semantics": "Trouvez des soins à proximité. Découvrez les médecins, les prestataires et les établissements.",
+  "no_message_hereYet": "Aucun message pour le moment…",
+  "chats_doctor_fallback": "Médecin",
+  "call_history": "Historique des appels",
+  "doctorDetail_review": "Avis",
+  "pharamacy_sunday": "Dimanche",
+  "chats": "Discussions",
+  "courses_detail_title": "Détails du cours",
+  "pharamacy_monday_saturday": "Lundi - Samedi"
 }
