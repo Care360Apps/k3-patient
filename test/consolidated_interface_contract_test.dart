@@ -1,4 +1,9 @@
 import 'dart:io';
+import 'package:doctro_patient/brand/care360_global_language.dart';
+import 'package:doctro_patient/localization/language_localization.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -13,8 +18,52 @@ void main() {
     expect(sign, contains('CircularProgressIndicator'));
     expect(main, contains('MediaQuery.viewInsetsOf(context).bottom == 0'));
     expect(language, contains('SingleChildScrollView'));
-    expect(language, contains("label: 'Change language'"));
-    expect(language, isNot(contains("tooltip: 'Change language'")));
-    expect(sign, isNot(contains('Preferences.hideDialog(context)'))); 
+    expect(sign, isNot(contains('Preferences.hideDialog(context)')));
   });
+
+  testWidgets('global language picker exposes localized accessibility label',
+      (tester) async {
+    const french = Locale('fr');
+    final localization = await tester.runAsync(
+      () => LanguageLocalization.delegate.load(french),
+    );
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+
+    await tester.pumpWidget(MaterialApp(
+      locale: french,
+      supportedLocales: const [Locale('en'), french],
+      localizationsDelegates: [
+        _LoadedLanguageDelegate(localization!),
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: Scaffold(
+        body: Care360GlobalLanguageSwitch(onSelect: (_) async {}),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Changer de langue'), findsOneWidget);
+    expect(find.bySemanticsLabel('Change language'), findsNothing);
+  });
+}
+
+class _LoadedLanguageDelegate
+    extends LocalizationsDelegate<LanguageLocalization> {
+  const _LoadedLanguageDelegate(this.localization);
+
+  final LanguageLocalization localization;
+
+  @override
+  bool isSupported(Locale locale) => locale == localization.locale;
+
+  @override
+  Future<LanguageLocalization> load(Locale locale) =>
+      SynchronousFuture<LanguageLocalization>(localization);
+
+  @override
+  bool shouldReload(_LoadedLanguageDelegate old) =>
+      !identical(old.localization, localization);
 }
