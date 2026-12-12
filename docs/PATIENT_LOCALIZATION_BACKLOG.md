@@ -5,11 +5,13 @@
 ## Current measurable catalogue gate
 
 - Shipped language pickers: English, Hausa, Igbo, Yorùbá, French. Spanish and Arabic assets are bundled but are not newly offered by these patches.
-- On top of #106, this slice fills 32 previously missing keys per Hausa, Igbo, Yorùbá and French asset. **339 of 460** nonblank English keys still lack copy in each of the four. Required UI literals are additional. A catalog count does not certify screen coverage or linguistic quality.
+- On top of #106, this slice fills 54 previously missing keys per Hausa, Igbo, Yorùbá and French asset. **317 of 460** nonblank English keys still lack copy in each of the four. Required UI literals are additional. A catalog count does not certify screen coverage or linguistic quality.
 - From the Patient root, use `python3 scripts/localization_coverage.py ha ig yo fr --literals` to enumerate exact absent/blank keys, English-identical entries needing review and candidate literal file/line references. Spanish/Arabic can be listed separately for a future selection decision. Some abbreviations and names may legitimately match English.
 - Use `rg 'AppString\.<key>|<key>' lib --glob '*.dart'` (replace `<key>` with the reported key) to confirm the real UI location. Retire dead keys only after caller review; do not mark them translated.
 
 ## Work queue
+
+Backports outside this stack need their own localization pass. #105 adds map provider/status labels and #107 adds partner-banner labels such as Sponsored, Partner, and Explore service. None of those labels is counted as translated here.
 
 | Priority | Screens / field context | Key groups and examples | Exit evidence |
 | --- | --- | --- | --- |
