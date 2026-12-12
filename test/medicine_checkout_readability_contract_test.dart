@@ -25,4 +25,21 @@ void main() {
     expect(source, contains("resolve('book_medicine')"));
     expect(helper.indexOf('await beforeOpen(session.reference)'), lessThan(helper.indexOf('Navigator.of(context).push<String>')));
   });
+
+  test('Unusable cart attachments block review until a fresh PDF is chosen', () {
+    final source = File('lib/Screen/Payment/MedicinePayment.dart').readAsStringSync();
+    final load = source.split('Future<void> _load()')[1].split('_cartPayload()')[0];
+    final select = source.split('Future<void> _choosePrescription()')[1]
+        .split('Future<void> _stagePrescription')[0];
+    final review = source.split('Future<void> _reviewAndPay()')[1]
+        .split('Future<void> _confirmExisting')[0];
+    expect(load, contains('attachments.length == 1 && await File(attachments.single).exists()'));
+    expect(load, contains('else if (attachments.isNotEmpty)'));
+    expect(load, contains('_prescriptionSelectionNeedsReview = true;'));
+    expect(select.indexOf('_prescriptionSelectionNeedsReview = false;'),
+        greaterThan(select.indexOf('path == null')));
+    expect(review.indexOf('_prescriptionSelectionNeedsReview'),
+        lessThan(review.indexOf("resolve('medicine_quote')")));
+    expect(source, contains('onPressed:_busy||_prescriptionSelectionNeedsReview'));
+  });
 }
