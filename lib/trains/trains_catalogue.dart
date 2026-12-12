@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../const/app_string.dart';
+import '../localization/language_localization.dart';
 import '../model/course_model.dart';
 import 'course_loader.dart';
 
@@ -379,7 +381,11 @@ class _TrainsCourseDetailState extends State<TrainsCourseDetail> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: _paper,
     appBar: AppBar(
-      title: const Text('Course details'),
+      title: Text(
+        LanguageLocalization.of(context)
+                ?.getTranslateValue(AppString.courses_detail_title) ??
+            'Course Details',
+      ),
       backgroundColor: _paper,
       foregroundColor: _ink,
       elevation: 0,

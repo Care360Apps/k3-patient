@@ -146,5 +146,9 @@
   "care360_nearby_title": "Ìtọ́jú ìlera tó sún mọ́ ilé",
   "care360_nearby_description": "Wá àwọn dókítà, olùpèsè ìtọ́jú àti ilé ìlera tó wà nítòsí.",
   "care360_nearby_action": "Wá ìtọ́jú ìlera nítòsí",
-  "care360_nearby_semantics": "Wá ìtọ́jú ìlera nítòsí. Wo àwọn dókítà, olùpèsè ìtọ́jú àti ilé ìlera."
+  "care360_nearby_semantics": "Wá ìtọ́jú ìlera nítòsí. Wo àwọn dókítà, olùpèsè ìtọ́jú àti ilé ìlera.",
+  "no_message_hereYet": "Kò sí ìfiránṣẹ́ níbí síbẹ̀…",
+  "chats_doctor_fallback": "Dókítà",
+  "call_history": "Ìtàn ìpè",
+  "courses_detail_title": "Àlàyé ẹ̀kọ́"
 }
