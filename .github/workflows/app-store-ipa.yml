@@ -12,6 +12,7 @@ permissions:
   contents: read
 jobs:
   archive:
+    if: github.ref == 'refs/heads/main'
     runs-on: macos-latest
     timeout-minutes: 90
     environment: app-store-build
@@ -26,27 +27,43 @@ jobs:
           VERSION: ${{ inputs.version_name }}
           BUILD: ${{ inputs.build_number }}
           FIREBASE: ${{ secrets.K3_PROD_IOS_FIREBASE_PLIST_B64 }}
-          API: ${{ secrets.K3_PROD_API_URL }}
-          PROJECT: ${{ vars.K3_PRODUCTION_FIREBASE_PROJECT_ID }}
+          K3_BUILD_ENV: production
+          K3_API_BASE_URL: ${{ secrets.K3_PROD_API_URL }}
+          K3_IOS_LATEST_BUILD_NUMBER: ${{ vars.K3_IOS_LATEST_BUILD_NUMBER }}
+          K3_REQUIRE_WORKFORCE_NOTICE: 'true'
+          K3_ENABLE_WORKFORCE_IN_BUILD: 'true'
+          K3_WORKFORCE_PRIVACY_NOTICE_URL: ${{ vars.K3_WORKFORCE_PRIVACY_NOTICE_URL }}
+          K3_WORKFORCE_PRIVACY_NOTICE_VERSION: ${{ vars.K3_WORKFORCE_PRIVACY_NOTICE_VERSION }}
+          K3_PRODUCTION_FIREBASE_PROJECT_ID: ${{ vars.K3_PRODUCTION_FIREBASE_PROJECT_ID }}
+          K3_STAGING_FIREBASE_PROJECT_ID: ${{ vars.K3_STAGING_FIREBASE_PROJECT_ID }}
         run: |
           set -euo pipefail
           umask 077
           python3 tools/k3_preflight.py
           python3 tools/k3_notification_preflight.py
-          printf '%s' "$FIREBASE" | base64 -D > ios/Runner/GoogleService-Info.plist
-          python3 - <<'PY'
-          import os, re, plistlib, json, pathlib
-          from urllib.parse import urlsplit
-          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', os.environ['VERSION'])
-          assert re.fullmatch(r'[1-9][0-9]*', os.environ['BUILD'])
-          u=urlsplit(os.environ['API'])
-          assert u.scheme=='https' and u.hostname and u.path=='/api/' and not (u.username or u.password or u.query or u.fragment)
-          d=plistlib.loads(pathlib.Path('ios/Runner/GoogleService-Info.plist').read_bytes())
-          assert d['BUNDLE_ID']=='com.cnu.patient'
-          assert os.environ['PROJECT'] and d['PROJECT_ID']==os.environ['PROJECT']
-          vals=dict(K3_API_BASE_URL=os.environ['API'],K3_FIREBASE_API_KEY=d['API_KEY'],K3_FIREBASE_APP_ID=d['GOOGLE_APP_ID'],K3_FIREBASE_SENDER_ID=d['GCM_SENDER_ID'],K3_FIREBASE_PROJECT_ID=d['PROJECT_ID'],K3_FIREBASE_STORAGE_BUCKET=d.get('STORAGE_BUCKET',''))
-          pathlib.Path(os.environ['RUNNER_TEMP'],'release.json').write_text(json.dumps(vals))
+          PYTHONPATH=tools python3 - <<'PY'
+          import os
+          import pathlib
+          import re
+          import subprocess
+          from k3_ios_release_preflight import validate_source, validate_version
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', os.environ['VERSION']):
+              raise SystemExit('Expected iOS version in major.minor.patch format')
+          validate_version(os.environ['K3_IOS_LATEST_BUILD_NUMBER'], os.environ['BUILD'])
+          if not os.environ['K3_STAGING_FIREBASE_PROJECT_ID'].strip():
+              raise SystemExit('Verified staging Firebase project required to prove production separation')
+          ios = pathlib.Path('ios')
+          runner = ios / 'Runner'
+          validate_source(ios / 'Runner.xcodeproj/project.pbxproj', runner / 'Info.plist',
+                          runner / 'RunnerRelease.entitlements', ios / 'Podfile', runner / 'AppDelegate.swift')
+          xcode = subprocess.check_output(['xcodebuild', '-version'], text=True)
+          sdk = subprocess.check_output(['xcrun', '--sdk', 'iphoneos', '--show-sdk-version'], text=True).strip()
+          match = re.search(r'^Xcode ([0-9]+)(?:\.[0-9]+)*\s*$', xcode, re.MULTILINE)
+          if not match or int(match[1]) < 26 or not re.fullmatch(r'[0-9]+(?:\.[0-9]+)*', sdk) or int(sdk.split('.')[0]) < 26:
+              raise SystemExit('App Store submissions require Xcode 26+ and an iOS 26+ device SDK')
           PY
+          printf '%s' "$FIREBASE" | base64 -D > ios/Runner/GoogleService-Info.plist
+          python3 tools/k3_production_config.py --platform ios --firebase ios/Runner/GoogleService-Info.plist --out "$RUNNER_TEMP/release.json"
       - name: Install distribution identity and provisioning profiles
         env:
           CERT: ${{ secrets.K3_IOS_DISTRIBUTION_P12_B64 }}
@@ -85,11 +102,14 @@ jobs:
               assert not d['Entitlements'].get('get-task-allow') and 'ProvisionedDevices' not in d and not d.get('ProvisionsAllDevices')
               (dest/(d['UUID']+'.mobileprovision')).write_bytes(pathlib.Path(name+'.mobileprovision').read_bytes())
               profiles[bundle]=d['UUID']
-          pathlib.Path('ExportOptions.plist').write_bytes(plistlib.dumps(dict(method='app-store-connect',teamID='KJ5MJLJ9C9',signingStyle='manual',signingCertificate='Apple Distribution',provisioningProfiles=profiles)))
+          pathlib.Path('ExportOptions.plist').write_bytes(plistlib.dumps(dict(method='app-store-connect',teamID='KJ5MJLJ9C9',signingStyle='manual',signingCertificate='Apple Distribution',manageAppVersionAndBuildNumber=False,provisioningProfiles=profiles)))
           PY
-      - name: Configure target-specific signing
+      - name: Configure target-specific signing and extension version
+        env:
+          VERSION: ${{ inputs.version_name }}
+          BUILD: ${{ inputs.build_number }}
         run: |
-          ruby -rxcodeproj -rplist -e 'p=Xcodeproj::Project.open("ios/Runner.xcodeproj"); profiles=Plist.parse_xml(File.join(ENV.fetch("RUNNER_TEMP"),"ExportOptions.plist")).fetch("provisioningProfiles"); p.targets.each{|t| t.build_configurations.each{|c| s=c.build_settings; id=s["PRODUCT_BUNDLE_IDENTIFIER"]; next unless profiles.key?(id); s["CODE_SIGN_STYLE"]="Manual"; s["DEVELOPMENT_TEAM"]="KJ5MJLJ9C9"; s["CODE_SIGN_IDENTITY"]="Apple Distribution"; s["PROVISIONING_PROFILE_SPECIFIER"]=profiles[id] }}; p.save'
+          ruby -rxcodeproj -rplist -e 'p=Xcodeproj::Project.open("ios/Runner.xcodeproj"); profiles=Plist.parse_xml(File.join(ENV.fetch("RUNNER_TEMP"),"ExportOptions.plist")).fetch("provisioningProfiles"); p.targets.each{|t| t.build_configurations.each{|c| s=c.build_settings; id=s["PRODUCT_BUNDLE_IDENTIFIER"]; next unless profiles.key?(id); s["CODE_SIGN_STYLE"]="Manual"; s["DEVELOPMENT_TEAM"]="KJ5MJLJ9C9"; s["CODE_SIGN_IDENTITY"]="Apple Distribution"; s["PROVISIONING_PROFILE_SPECIFIER"]=profiles[id]; if id.end_with?(".OneSignalNotificationServiceExtension"); s["MARKETING_VERSION"]=ENV.fetch("VERSION"); s["CURRENT_PROJECT_VERSION"]=ENV.fetch("BUILD"); end }}; p.save'
       - name: Build signed IPA
         env:
           VERSION: ${{ inputs.version_name }}
@@ -101,6 +121,50 @@ jobs:
           python3 tools/k3_rewrite_generated_url.py
           flutter build ipa --release --build-name="$VERSION" --build-number="$BUILD" --dart-define=K3_BUILD_ENV=production --dart-define-from-file="$RUNNER_TEMP/release.json" --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
           git diff --exit-code -- pubspec.lock
+      - name: Verify the exported IPA
+        env:
+          VERSION: ${{ inputs.version_name }}
+          BUILD: ${{ inputs.build_number }}
+          BUNDLE_ID: com.cnu.patient
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import plistlib
+          import subprocess
+          import tempfile
+
+          def one(items, label):
+              items = list(items)
+              if len(items) != 1:
+                  raise SystemExit(f'Expected exactly one {label}, found {len(items)}')
+              return items[0]
+
+          def check_bundle(bundle, expected_id):
+              with (bundle / 'Info.plist').open('rb') as handle:
+                  data = plistlib.load(handle)
+              expected = {
+                  'CFBundleIdentifier': expected_id,
+                  'CFBundleShortVersionString': os.environ['VERSION'],
+                  'CFBundleVersion': os.environ['BUILD'],
+              }
+              for key, value in expected.items():
+                  actual = data.get(key)
+                  if actual != value:
+                      raise SystemExit(f'{bundle.name}: {key} expected {value}, got {actual}')
+
+          ipa = one(pathlib.Path('build/ios/ipa').glob('*.ipa'), 'IPA')
+          expected_id = os.environ['BUNDLE_ID']
+          with tempfile.TemporaryDirectory(dir=os.environ['RUNNER_TEMP']) as directory:
+              subprocess.run(['/usr/bin/ditto', '-x', '-k', str(ipa), directory], check=True)
+              app = one((pathlib.Path(directory) / 'Payload').glob('*.app'), 'iOS app bundle')
+              check_bundle(app, expected_id)
+              extension = app / 'PlugIns' / 'OneSignalNotificationServiceExtension.appex'
+              check_bundle(extension, expected_id + '.OneSignalNotificationServiceExtension')
+              subprocess.run(['/usr/bin/codesign', '--verify', '--deep', '--strict', str(app)], check=True)
+          print('Verified exported app and OneSignal extension identifiers, versions and code signatures.')
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: care360-patient-signed-ipa
