@@ -1,1 +1,47 @@
-aW1wb3J0ICdwYWNrYWdlOmRvY3Ryb19wYXRpZW50L25lYXJieS9uZWFyYnlfZGV0YWlsX25hdmlnYXRpb24uZGFydCc7CmltcG9ydCAncGFja2FnZTpmbHV0dGVyL21hdGVyaWFsLmRhcnQnOwppbXBvcnQgJ3BhY2thZ2U6Zmx1dHRlcl90ZXN0L2ZsdXR0ZXJfdGVzdC5kYXJ0JzsKCnZvaWQgbWFpbigpIHsKICBmb3IgKGZpbmFsIHRpdGxlIGluIFsnRG9jdG9yIGRldGFpbHMnLCAnSG9zcGl0YWwgZGV0YWlscyddKSB7CiAgICB0ZXN0V2lkZ2V0cygncmVtb3ZlcyBuYXRpdmUtbWFwIHNsb3QgYmVmb3JlICR0aXRsZSBhbmQgcmVzdG9yZXMgb24gQmFjaycsCiAgICAgICAgKHRlc3RlcikgYXN5bmMgewogICAgICBjb25zdCBtYXBLZXkgPSBLZXkoJ3N5bnRoZXRpYy1tYXAtc3VyZmFjZScpOwogICAgICB2YXIgc3VzcGVuZGVkID0gZmFsc2U7CiAgICAgIGJvb2w/IG1hcFdhc1ByZXNlbnRPbkRldGFpbEJ1aWxkOwogICAgICBhd2FpdCB0ZXN0ZXIucHVtcFdpZGdldChNYXRlcmlhbEFwcCgKICAgICAgICBob21lOiBTdGF0ZWZ1bEJ1aWxkZXIoCiAgICAgICAgICBidWlsZGVyOiAoY29udGV4dCwgc2V0U3RhdGUpID0+IFNjYWZmb2xkKAogICAgICAgICAgICBib2R5OiBDb2x1bW4oY2hpbGRyZW46IFsKICAgICAgICAgICAgICBpZiAoIXN1c3BlbmRlZCkgY29uc3QgU2l6ZWRCb3goa2V5OiBtYXBLZXksIGhlaWdodDogMzApLAogICAgICAgICAgICAgIFRleHRCdXR0b24oCiAgICAgICAgICAgICAgICBvblByZXNzZWQ6ICgpID0+IG9wZW5OZWFyYnlEZXRhaWwoCiAgICAgICAgICAgICAgICAgIGNvbnRleHQ6IGNvbnRleHQsCiAgICAgICAgICAgICAgICAgIHN1c3BlbmRNYXA6ICgpID0+IHNldFN0YXRlKCgpID0+IHN1c3BlbmRlZCA9IHRydWUpLAogICAgICAgICAgICAgICAgICByZXN1bWVNYXA6ICgpID0+IHNldFN0YXRlKCgpID0+IHN1c3BlbmRlZCA9IGZhbHNlKSwKICAgICAgICAgICAgICAgICAgYnVpbGRlcjogKF8pIHsKICAgICAgICAgICAgICAgICAgICBtYXBXYXNQcmVzZW50T25EZXRhaWxCdWlsZCA/Pz0KICAgICAgICAgICAgICAgICAgICAgICAgZmluZC5ieUtleShtYXBLZXksIHNraXBPZmZzdGFnZTogZmFsc2UpLmV2YWx1YXRlKCkuaXNOb3RFbXB0eTsKICAgICAgICAgICAgICAgICAgICByZXR1cm4gU2NhZmZvbGQoYm9keTogVGV4dCh0aXRsZSkpOwogICAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgKSwKICAgICAgICAgICAgICAgIGNoaWxkOiBjb25zdCBUZXh0KCdPcGVuIGRldGFpbHMnKSwKICAgICAgICAgICAgICApLAogICAgICAgICAgICBdKSwKICAgICAgICAgICksCiAgICAgICAgKSwKICAgICAgKSk7CiAgICAgIGV4cGVjdChmaW5kLmJ5S2V5KG1hcEtleSksIGZpbmRzT25lV2lkZ2V0KTsKICAgICAgYXdhaXQgdGVzdGVyLnRhcChmaW5kLnRleHQoJ09wZW4gZGV0YWlscycpKTsKICAgICAgYXdhaXQgdGVzdGVyLnB1bXBBbmRTZXR0bGUoKTsKICAgICAgZXhwZWN0KGZpbmQudGV4dCh0aXRsZSksIGZpbmRzT25lV2lkZ2V0KTsKICAgICAgZXhwZWN0KG1hcFdhc1ByZXNlbnRPbkRldGFpbEJ1aWxkLCBpc0ZhbHNlKTsKICAgICAgZXhwZWN0KGZpbmQuYnlLZXkobWFwS2V5LCBza2lwT2Zmc3RhZ2U6IGZhbHNlKSwgZmluZHNOb3RoaW5nKTsKCiAgICAgIGF3YWl0IHRlc3Rlci5iaW5kaW5nLmhhbmRsZVBvcFJvdXRlKCk7CiAgICAgIGF3YWl0IHRlc3Rlci5wdW1wQW5kU2V0dGxlKCk7CiAgICAgIGV4cGVjdChmaW5kLmJ5S2V5KG1hcEtleSksIGZpbmRzT25lV2lkZ2V0KTsKICAgICAgZXhwZWN0KGZpbmQudGV4dCh0aXRsZSksIGZpbmRzTm90aGluZyk7CiAgICB9KTsKICB9Cn0K
+import 'package:doctro_patient/nearby/nearby_detail_navigation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  for (final title in ['Doctor details', 'Hospital details']) {
+    testWidgets('removes native-map slot before $title and restores on Back',
+        (tester) async {
+      const mapKey = Key('synthetic-map-surface');
+      var suspended = false;
+      bool? mapWasPresentOnDetailBuild;
+      await tester.pumpWidget(MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: Column(children: [
+              if (!suspended) const SizedBox(key: mapKey, height: 30),
+              TextButton(
+                onPressed: () => openNearbyDetail(
+                  context: context,
+                  suspendMap: () => setState(() => suspended = true),
+                  resumeMap: () => setState(() => suspended = false),
+                  builder: (_) {
+                    mapWasPresentOnDetailBuild ??=
+                        find.byKey(mapKey, skipOffstage: false).evaluate().isNotEmpty;
+                    return Scaffold(body: Text(title));
+                  },
+                ),
+                child: const Text('Open details'),
+              ),
+            ]),
+          ),
+        ),
+      ));
+      expect(find.byKey(mapKey), findsOneWidget);
+      await tester.tap(find.text('Open details'));
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      expect(mapWasPresentOnDetailBuild, isFalse);
+      expect(find.byKey(mapKey, skipOffstage: false), findsNothing);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(mapKey), findsOneWidget);
+      expect(find.text(title), findsNothing);
+    });
+  }
+}
