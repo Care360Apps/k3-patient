@@ -1,1 +1,21 @@
-aW1wb3J0ICdwYWNrYWdlOmZsdXR0ZXIvbWF0ZXJpYWwuZGFydCc7CgovLy8gUmVtb3ZlcyB0aGUgbmF0aXZlIG1hcCBzdXJmYWNlIGJlZm9yZSBGbHV0dGVyIGRyYXdzIGEgZGV0YWlsIHJvdXRlLgovLy8gS2VlcGluZyBpdCBtb3VudGVkIGJlaGluZCBhbiBvcGFxdWUgcm91dGUgY2FuIGxlYXZlIGl0IGNvbXBvc2l0ZWQgYWJvdmUKLy8vIHRoZSBuZXcgc2NyZWVuIG9uIHNvbWUgQW5kcm9pZCBncmFwaGljcyBpbXBsZW1lbnRhdGlvbnMuCkZ1dHVyZTx2b2lkPiBvcGVuTmVhcmJ5RGV0YWlsKHsKICByZXF1aXJlZCBCdWlsZENvbnRleHQgY29udGV4dCwKICByZXF1aXJlZCBWb2lkQ2FsbGJhY2sgc3VzcGVuZE1hcCwKICByZXF1aXJlZCBWb2lkQ2FsbGJhY2sgcmVzdW1lTWFwLAogIHJlcXVpcmVkIFdpZGdldEJ1aWxkZXIgYnVpbGRlciwKfSkgYXN5bmMgewogIGZpbmFsIG5hdmlnYXRvciA9IE5hdmlnYXRvci5vZihjb250ZXh0KTsKICBzdXNwZW5kTWFwKCk7CiAgdHJ5IHsKICAgIGF3YWl0IFdpZGdldHNCaW5kaW5nLmluc3RhbmNlLmVuZE9mRnJhbWU7CiAgICBpZiAoIWNvbnRleHQubW91bnRlZCB8fCAhbmF2aWdhdG9yLm1vdW50ZWQpIHJldHVybjsKICAgIGF3YWl0IG5hdmlnYXRvci5wdXNoPHZvaWQ+KE1hdGVyaWFsUGFnZVJvdXRlPHZvaWQ+KGJ1aWxkZXI6IGJ1aWxkZXIpKTsKICB9IGZpbmFsbHkgewogICAgaWYgKGNvbnRleHQubW91bnRlZCkgcmVzdW1lTWFwKCk7CiAgfQp9Cg==
+import 'package:flutter/material.dart';
+
+/// Removes the native map surface before Flutter draws a detail route.
+/// Keeping it mounted behind an opaque route can leave it composited above
+/// the new screen on some Android graphics implementations.
+Future<void> openNearbyDetail({
+  required BuildContext context,
+  required VoidCallback suspendMap,
+  required VoidCallback resumeMap,
+  required WidgetBuilder builder,
+}) async {
+  final navigator = Navigator.of(context);
+  suspendMap();
+  try {
+    await WidgetsBinding.instance.endOfFrame;
+    if (!context.mounted || !navigator.mounted) return;
+    await navigator.push<void>(MaterialPageRoute<void>(builder: builder));
+  } finally {
+    if (context.mounted) resumeMap();
+  }
+}
