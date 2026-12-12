@@ -141,5 +141,10 @@
   "profile_save_button": "Enregistrer",
   "setting_about": "À propos de Care360",
   "setting_general": "Général",
-  "setting_privacyPolicy": "Politique de confidentialité"
+  "setting_privacyPolicy": "Politique de confidentialité",
+  "care360_nearby_eyebrow": "CARE360  •  SANTÉ",
+  "care360_nearby_title": "Des soins près de chez vous",
+  "care360_nearby_description": "Trouvez des médecins, des prestataires et des établissements de santé à proximité.",
+  "care360_nearby_action": "Trouver des soins à proximité",
+  "care360_nearby_semantics": "Trouvez des soins à proximité. Découvrez les médecins, les prestataires et les établissements."
 }

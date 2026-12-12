@@ -141,5 +141,10 @@
   "profile_save_button": "Ajiye",
   "setting_about": "Game da Care360",
   "setting_general": "Gaba ɗaya",
-  "setting_privacyPolicy": "Manufar keɓantawa"
+  "setting_privacyPolicy": "Manufar keɓantawa",
+  "care360_nearby_eyebrow": "CARE360  •  KIWON LAFIYA",
+  "care360_nearby_title": "Kulawar lafiya kusa da gida",
+  "care360_nearby_description": "Nemo likitoci, masu ba da kulawa da cibiyoyin lafiya a kusa.",
+  "care360_nearby_action": "Nemo kulawar lafiya a kusa",
+  "care360_nearby_semantics": "Nemo kulawar lafiya a kusa. Duba likitoci, masu ba da kulawa da cibiyoyin lafiya."
 }

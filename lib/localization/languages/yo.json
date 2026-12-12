@@ -141,5 +141,10 @@
   "profile_save_button": "Fipamọ́",
   "setting_about": "Nípa Care360",
   "setting_general": "Gbogbogbò",
-  "setting_privacyPolicy": "Ìlànà àṣírí"
+  "setting_privacyPolicy": "Ìlànà àṣírí",
+  "care360_nearby_eyebrow": "CARE360  •  ÌTỌ́JÚ ÌLERA",
+  "care360_nearby_title": "Ìtọ́jú ìlera tó sún mọ́ ilé",
+  "care360_nearby_description": "Wá àwọn dókítà, olùpèsè ìtọ́jú àti ilé ìlera tó wà nítòsí.",
+  "care360_nearby_action": "Wá ìtọ́jú ìlera nítòsí",
+  "care360_nearby_semantics": "Wá ìtọ́jú ìlera nítòsí. Wo àwọn dókítà, olùpèsè ìtọ́jú àti ilé ìlera."
 }

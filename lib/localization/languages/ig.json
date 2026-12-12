@@ -141,5 +141,10 @@
   "profile_save_button": "Chekwaa",
   "setting_about": "Banyere Care360",
   "setting_general": "Izugbe",
-  "setting_privacyPolicy": "Iwu nzuzo"
+  "setting_privacyPolicy": "Iwu nzuzo",
+  "care360_nearby_eyebrow": "CARE360  •  NLEKỌTA AHỤIKE",
+  "care360_nearby_title": "Nlekọta ahụike dị nso n'ụlọ",
+  "care360_nearby_description": "Chọta ndị dọkịta, ndị na-enye nlekọta na ụlọ ọrụ ahụike dị nso.",
+  "care360_nearby_action": "Chọta nlekọta ahụike dị nso",
+  "care360_nearby_semantics": "Chọta nlekọta ahụike dị nso. Lelee ndị dọkịta, ndị na-enye nlekọta na ụlọ ọrụ ahụike."
 }

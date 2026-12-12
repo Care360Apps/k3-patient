@@ -11,6 +11,11 @@ void main() {
     final english = LanguageLocalization(const Locale('en'));
     await english.load();
     const keys = <String>[
+      'care360_nearby_eyebrow',
+      'care360_nearby_title',
+      'care360_nearby_description',
+      'care360_nearby_action',
+      'care360_nearby_semantics',
       'signIn_welcome',
       'signIn_email_validator1',
       'signIn_email_validator2',

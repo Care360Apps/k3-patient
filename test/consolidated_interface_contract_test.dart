@@ -28,25 +28,27 @@ void main() {
       () => LanguageLocalization.delegate.load(french),
     );
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
+    try {
+      await tester.pumpWidget(MaterialApp(
+        locale: french,
+        supportedLocales: const [Locale('en'), french],
+        localizationsDelegates: [
+          _LoadedLanguageDelegate(localization!),
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Scaffold(
+          body: Care360GlobalLanguageSwitch(onSelect: (_) async {}),
+        ),
+      ));
+      await tester.pumpAndSettle();
 
-    await tester.pumpWidget(MaterialApp(
-      locale: french,
-      supportedLocales: const [Locale('en'), french],
-      localizationsDelegates: [
-        _LoadedLanguageDelegate(localization!),
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      home: Scaffold(
-        body: Care360GlobalLanguageSwitch(onSelect: (_) async {}),
-      ),
-    ));
-    await tester.pumpAndSettle();
-
-    expect(find.bySemanticsLabel('Changer de langue'), findsOneWidget);
-    expect(find.bySemanticsLabel('Change language'), findsNothing);
+      expect(find.bySemanticsLabel('Changer de langue'), findsOneWidget);
+      expect(find.bySemanticsLabel('Change language'), findsNothing);
+    } finally {
+      semantics.dispose();
+    }
   });
 }
 
