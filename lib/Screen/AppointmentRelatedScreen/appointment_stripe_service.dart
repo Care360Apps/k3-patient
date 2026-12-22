@@ -139,8 +139,8 @@ class StripePayment extends ChangeNotifier {
           .onError((error, stackTrace) {
             throw Exception(error);
           });
-    } on StripeException catch (e) {
-      print('Error is:---> $e');
+    } on StripeException catch (_) {
+      debugPrint('Care360: Stripe appointment payment failed.');
       AlertDialog(
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -156,8 +156,8 @@ class StripePayment extends ChangeNotifier {
           ],
         ),
       );
-    } catch (e) {
-      print('$e');
+    } catch (_) {
+      debugPrint('Care360: Stripe appointment payment unavailable.');
       AlertDialog(
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -269,10 +269,10 @@ class StripePayment extends ChangeNotifier {
         Preferences.hideDialog(context);
         notifyListeners();
       }
-    } catch (error, stacktrace) {
+    } catch (error) {
       Preferences.hideDialog(context);
       notifyListeners();
-      print("Exception occur: $error stackTrace: $stacktrace");
+      debugPrint('Care360: Stripe appointment request failed.');
       return BaseModel()..setException(ServerError.withError(error: error));
     }
     return BaseModel()..data = response;

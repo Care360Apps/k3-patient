@@ -11,6 +11,15 @@ class SharedPreferenceHelper {
   /// Keys that must never be written to SharedPreferences in cleartext.
   static const List<String> _secureKeys = [Preferences.auth_token];
 
+  // Legacy gateway values are unnecessary since payment creation is server-side.
+  // They must not survive an upgrade or be stored in app preferences again.
+  static const List<String> _retiredGatewaySecretKeys = [
+    Preferences.stripe_secret_key,
+    Preferences.paypal_sandbox_key,
+    Preferences.paypal_production_key,
+    Preferences.paypal_Secret_key,
+  ];
+
   /// Secure values are mirrored in memory so they can be read synchronously and survive a failing keystore for the
   /// lifetime of the process without falling back to cleartext storage.
   static final Map<String, String> _secureCache = {};
@@ -19,6 +28,9 @@ class SharedPreferenceHelper {
     _preferences = await SharedPreferences.getInstance();
     // One-time removal of a legacy cleartext Firebase password from old installs.
     await _preferences.remove(FirestoreConstants.password);
+    for (final key in _retiredGatewaySecretKeys) {
+      await _preferences.remove(key);
+    }
     if (offlineSandbox) {
       // Only for the distinct .k3sandbox debug application; no credential
       // migration or Android Keystore access is needed in a design preview.
@@ -57,6 +69,9 @@ class SharedPreferenceHelper {
     if (key == FirestoreConstants.password) {
       throw StateError('Storing a password in SharedPreferences is prohibited.');
     }
+    if (_retiredGatewaySecretKeys.contains(key)) {
+      throw StateError('Storing a retired gateway secret in app preferences is prohibited.');
+    }
     return await _preferences.setString(key, value);
   }
 
@@ -65,6 +80,23 @@ class SharedPreferenceHelper {
   static Future setBoolean(String key, bool value) async => await _preferences.setBool(key, value);
 
   static bool getBoolean(String key) => _preferences.getBool(key) ?? false;
+
+  /// Reads an account ID persisted as either an integer or a decimal string.
+  static int getStoredPositiveId(String key) {
+    final value = _preferences.get(key);
+    final int? parsed;
+    if (value is int) {
+      parsed = value;
+    } else if (value is String) {
+      final normalized = value.trim();
+      parsed = RegExp(r'^[0-9]+$').hasMatch(normalized)
+          ? int.tryParse(normalized, radix: 10)
+          : null;
+    } else {
+      parsed = null;
+    }
+    return parsed != null && parsed > 0 ? parsed : 0;
+  }
 
   static int getInt(dynamic key) {
     return _preferences.getInt("$key") ?? 0;

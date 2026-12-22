@@ -67,8 +67,8 @@ class MedicinesStripePayment extends ChangeNotifier {
       }).onError((error, stackTrace) {
         throw Exception(error);
       });
-    } on StripeException catch (e) {
-      print('Error is:---> $e');
+    } on StripeException catch (_) {
+      debugPrint('Care360: Stripe medicine payment failed.');
       AlertDialog(
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -85,8 +85,8 @@ class MedicinesStripePayment extends ChangeNotifier {
           ],
         ),
       );
-    } catch (e) {
-      print('$e');
+    } catch (_) {
+      debugPrint('Care360: Stripe medicine payment unavailable.');
       AlertDialog(
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -145,7 +145,7 @@ class MedicinesStripePayment extends ChangeNotifier {
       body["pdf"] = MultipartFile.fromFileSync(prescriptionFilePath, filename: fileName);
     }
     try {
-      print(body);
+      // Do not log a checkout containing payment and address details.
       Preferences.onLoading(context);
       notifyListeners();
       response = await RestClient(RetroApi().dioData()).bookMedicineRequest(body);

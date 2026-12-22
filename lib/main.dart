@@ -565,7 +565,7 @@ class _MyAppState extends State<MyApp> {
     if (_oneSignalInitialized) return;
     _oneSignalInitialized = true;
 
-    OneSignal.Debug.setLogLevel(OSLogLevel.info);
+    OneSignal.Debug.setLogLevel(OSLogLevel.none);
     OneSignal.initialize(appId);
 
     // Push permission must be explicitly requested by the signed-in patient

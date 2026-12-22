@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../const/app_string.dart';
+import '../localization/language_localization.dart';
 import '../model/course_model.dart';
 import 'course_loader.dart';
 
@@ -81,7 +83,7 @@ class _TrainsCatalogueState extends State<TrainsCatalogue>
     return Scaffold(
       backgroundColor: _paper,
       appBar: AppBar(
-        title: const Text('Trains'),
+        title: const Text('Training'),
         backgroundColor: _paper,
         foregroundColor: _ink,
         elevation: 0,
@@ -108,7 +110,7 @@ class _TrainsCatalogueState extends State<TrainsCatalogue>
               child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(Icons.school_outlined, color: Color(0xFFBDEAE0), size: 32),
                 SizedBox(height: 12),
-                Text('CARE360 TRAINS', style: TextStyle(color: Color(0xFFBDEAE0), fontWeight: FontWeight.w800, letterSpacing: 1)),
+                Text('CARE360 TRAINING', style: TextStyle(color: Color(0xFFBDEAE0), fontWeight: FontWeight.w800, letterSpacing: 1)),
                 SizedBox(height: 8),
                 Text('Build your next skill', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white)),
                 SizedBox(height: 8),
@@ -379,7 +381,11 @@ class _TrainsCourseDetailState extends State<TrainsCourseDetail> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: _paper,
     appBar: AppBar(
-      title: const Text('Course details'),
+      title: Text(
+        LanguageLocalization.of(context)
+                ?.getTranslateValue(AppString.courses_detail_title) ??
+            'Course Details',
+      ),
       backgroundColor: _paper,
       foregroundColor: _ink,
       elevation: 0,

@@ -118,7 +118,7 @@ void main() {
     expect(auth.contains('MindCheck'), isFalse);
   });
 
-  test('All four added languages fall back to the original English strings', () async {
+  test('All four languages translate filled labels and retain original English for missing copy', () async {
     final en = LanguageLocalization(const Locale('en', 'US'));
     await en.load();
     for (final lang in ['ha', 'ig', 'yo', 'fr']) {
@@ -127,9 +127,14 @@ void main() {
       expect(instance.getTranslateValue('changeLanguage_title'), isNotNull);
       expect(instance.getTranslateValue('changeLanguage_title'), isNot(
         en.getTranslateValue('changeLanguage_title')));
-      // No fake translations: missing keys remain the exact English content.
-      final fallback = en.getTranslateValue('bookAppointment_illness_validator2');
-      expect(instance.getTranslateValue('bookAppointment_illness_validator2'), fallback);
+      // Filled app-owned labels resolve to localized text. Clinical language
+      // deliberately awaiting native/clinical review retains the exact fallback.
+      const translatedKey = 'bookAppointment_illness_validator2';
+      expect(instance.getTranslateValue(translatedKey), isNot(en.getTranslateValue(translatedKey)));
+      const awaitingReviewKey = 'myPrescription_medicineAfterMeal';
+      final fallback = en.getTranslateValue(awaitingReviewKey);
+      expect(fallback, isNotEmpty);
+      expect(instance.getTranslateValue(awaitingReviewKey), fallback);
     }
   });
 }

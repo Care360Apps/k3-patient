@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:doctro_patient/model/appointment_badge_tone.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:doctro_patient/Screen/MedicineAndPharmacy/Myprescription.dart';
 import 'package:doctro_patient/api/retrofit_Api.dart';
@@ -68,11 +69,11 @@ class _AppointmentState extends State<Appointment> with SingleTickerProviderStat
   }
 
   Color _statusColor(String statusUpper) {
-    final pendingLabel = getTranslated(context, AppString.appointment_pending).toString().toUpperCase();
-    final cancelLabel = getTranslated(context, AppString.appointment_cancel).toString().toUpperCase();
-    if (statusUpper == pendingLabel) return Palette.dark_blue.withOpacity(0.6);
-    if (statusUpper == cancelLabel || statusUpper == 'CANCELED' || statusUpper == 'CANCEL') return Palette.red;
-    return Palette.green;
+    return switch (appointmentBadgeTone(statusUpper)) {
+      AppointmentBadgeTone.pending => Palette.dark_blue.withOpacity(0.6),
+      AppointmentBadgeTone.cancelled => Palette.red,
+      AppointmentBadgeTone.standard => Palette.green,
+    };
   }
 
   String _formatStatus(String statusUpper, {required String tabType}) {

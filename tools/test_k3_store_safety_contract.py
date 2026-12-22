@@ -78,6 +78,35 @@ class PatientStoreSafetyContract(unittest.TestCase):
         self.assertNotIn("MaterialPageRoute(builder: (BuildContext context) => Home())", settings)
         self.assertIn("static Future<void> clearPref() async", prefs)
 
+    def test_sensitive_checkout_and_auth_data_are_not_logged(self):
+        checkout_paths = (
+            "lib/Screen/Doctor/doctordetail.dart",
+            "lib/Screen/Payment/StripePaymentScreenMedicine.dart",
+            "lib/Screen/Payment/medicines_stripe_services.dart",
+            "lib/Screen/Payment/StripePaymentScreen.dart",
+            "lib/Screen/AppointmentRelatedScreen/appointment_stripe_service.dart",
+            "lib/Screen/Payment/PaypalPaymentScreen.dart",
+        )
+        for path in checkout_paths:
+            with self.subTest(path=path):
+                source = self.read(path)
+                self.assertNotRegex(source, r"print\(body\)")
+                self.assertNotIn("Exception occur: $error stackTrace: $stacktrace", source)
+                self.assertNotIn("Error is:---> $e", source)
+                self.assertNotIn("exception:  $e", source)
+        for path in ("lib/Screen/Authentication/SignIn.dart",
+                     "lib/FirebaseProviders/auth_provider.dart"):
+            with self.subTest(path=path):
+                source = self.read(path)
+                for raw in ("UserId ${user.uid}", "Firebase Auth UID after login",
+                            "Firebase currentUser:", "Firebase custom token:",
+                            "ensureFirebaseUser: currentUser"):
+                    self.assertNotIn(raw, source)
+        self.assertNotIn("print(dataMap?", self.read("lib/api/server_error.dart"))
+        for path in ("lib/Screen/Authentication/SignIn.dart", "lib/main.dart"):
+            self.assertIn("OneSignal.Debug.setLogLevel(OSLogLevel.none)",
+                          self.read(path))
+
     def test_app_store_release_push_environment_is_production(self):
         proj = self.read("ios/Runner.xcodeproj/project.pbxproj")
         release = self.read("ios/Runner/RunnerRelease.entitlements")

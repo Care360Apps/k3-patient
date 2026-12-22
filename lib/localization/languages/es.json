@@ -426,5 +426,9 @@
   "courses_purchase": "Comprar",
   "courses_link_missing": "El enlace de compra no está disponible",
   "Yes": "sí",
-  "you_will_lose_all_the_data_and_wont_be_able_to_log_back_in": "Perderás todos los datos y no podrás volver a iniciar sesión"
+  "you_will_lose_all_the_data_and_wont_be_able_to_log_back_in": "Perderás todos los datos y no podrás volver a iniciar sesión",
+  "language_picker_title": "Elegir idioma",
+  "language_picker_semantics": "Cambiar idioma",
+  "language_picker_error": "No se pudo cambiar el idioma. Inténtalo de nuevo.",
+  "care360_service_appointments": "Citas"
 }
