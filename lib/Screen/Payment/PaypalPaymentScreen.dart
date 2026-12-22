@@ -63,8 +63,8 @@ class PaypalPaymentState extends State<PaypalPayment> {
                       if (payerID != null) {
                         services.executePayment(paymentId!, payerID).then((id) {
                           widget.onFinish!(id);
-                        }).catchError((e) {
-                          print('exception:  $e');
+                        }).catchError((_) {
+                          debugPrint('Care360: PayPal payment confirmation failed.');
                         });
                       }
                       Navigator.of(context).pop();
@@ -80,8 +80,8 @@ class PaypalPaymentState extends State<PaypalPayment> {
               );
             _controller = controller;
           });
-        } catch (e) {
-          print('exception:  $e');
+        } catch (_) {
+          debugPrint('Care360: PayPal payment unavailable.');
           Navigator.pop(context);
         }
       },

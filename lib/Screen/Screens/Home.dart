@@ -1,4 +1,5 @@
 import '../../brand/care360_discovery.dart';
+import 'package:doctro_patient/model/appointment_badge_tone.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -998,7 +999,7 @@ class _HomeState extends State<Home> {
                                 Navigator.popAndPushNamed(context, 'Courses');
                               },
                               title: Text(
-                                'Trains',
+                                'Training',
                                 style: TextStyle(
                                   fontSize: 16,
                                   color: Palette.dark_blue,
@@ -1498,14 +1499,13 @@ class _HomeState extends State<Home> {
                                             items: upcomingAppointment.map((appointmentData) {
                                               final appointmentStatus = (appointmentData.appointmentStatus ?? '').toString();
                                               final appointmentStatusUpper = appointmentStatus.toUpperCase();
-                                              var statusColor = Palette.green.withOpacity(0.5);
-                                              if (appointmentStatusUpper == getTranslated(context, AppString.home_pending).toString()) {
-                                                statusColor = Palette.dark_blue;
-                                              } else if (appointmentStatusUpper == getTranslated(context, AppString.home_cancel).toString()) {
-                                                statusColor = Palette.red;
-                                              } else if (appointmentStatusUpper == getTranslated(context, AppString.home_approve).toString()) {
-                                                statusColor = Palette.green.withOpacity(0.5);
-                                              }
+                                              final statusColor = switch (
+                                                appointmentBadgeTone(appointmentStatus)
+                                              ) {
+                                                AppointmentBadgeTone.pending => Palette.dark_blue,
+                                                AppointmentBadgeTone.cancelled => Palette.red,
+                                                AppointmentBadgeTone.standard => Palette.green.withOpacity(0.5),
+                                              };
                                               return Builder(
                                                 builder: (BuildContext context) {
                                                   final doctorName = appointmentData.doctor?.name ?? '-';
@@ -2955,12 +2955,7 @@ class _HomeState extends State<Home> {
           if (data.stripePublicKey != null && data.stripePublicKey != "null") {
             SharedPreferenceHelper.setString(Preferences.stripe_public_key, data.stripePublicKey!);
           }
-          if (data.paypalSandboxKey != null) {
-            SharedPreferenceHelper.setString(Preferences.paypal_sandbox_key, data.paypalSandboxKey!);
-          }
-          if (data.paypalProductionKey != null) {
-            SharedPreferenceHelper.setString(Preferences.paypal_production_key, data.paypalProductionKey!);
-          }
+          // The backend owns gateway secrets; the client only needs public identifiers.
           if (data.razorKey != null && data.razorKey != "null") {
             SharedPreferenceHelper.setString(Preferences.razor_key, data.razorKey!);
           }

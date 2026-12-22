@@ -66,7 +66,11 @@ class Data {
     id = json['id'] != null ? int.tryParse(json['id'].toString()) : null;
     name = json['name'];
     image = json['image'];
-    pharmacyId = json['pharamacy_id'] != null ? int.tryParse(json['pharamacy_id'].toString()) : null;
+    final rawPharmacyId = json['pharmacy_id'] ?? json['pharamacy_id'];
+    final parsedPharmacyId = int.tryParse(rawPharmacyId?.toString() ?? '');
+    pharmacyId = parsedPharmacyId != null && parsedPharmacyId > 0
+        ? parsedPharmacyId
+        : null;
     medicineCategoryId = json['medicine_category_id'] != null ? int.tryParse(json['medicine_category_id'].toString()) : null;
     status = json['status'] != null ? int.tryParse(json['status'].toString()) : null;
     totalStock = json['total_stock'] != null ? int.tryParse(json['total_stock'].toString()) : null;

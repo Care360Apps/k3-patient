@@ -17,7 +17,7 @@ class Care360Discovery extends StatelessWidget {
         fontWeight: FontWeight.w800, color: Color(0xFF123E4D))),
       const SizedBox(height: 8),
       Card(child: Column(children: [
-        ListTile(leading: const Icon(Icons.grid_view_outlined), title: const Text('More Care360 services'), subtitle: const Text('Training, Health Wallet and Family Care roadmap'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const Care360ServicesRoadmap()))),
+        ListTile(leading: const Icon(Icons.grid_view_outlined), title: const Text('More Care360 services'), subtitle: const Text('Training, Workforce, Health Wallet and Family Care'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const Care360ServicesRoadmap()))),
         const Divider(height: 1),
         ListTile(minVerticalPadding: 14,
           leading: const Icon(Icons.science_outlined, color: Color(0xFF087D76)),

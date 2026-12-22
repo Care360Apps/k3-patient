@@ -432,5 +432,9 @@
   "courses_purchase": "شراء",
   "courses_link_missing": "رابط الشراء غير متوفر",
   "Yes": "نعم",
-  "you_will_lose_all_the_data_and_wont_be_able_to_log_back_in": "ستفقد جميع البيانات ولن تتمكن من تسجيل الدخول مرة أخرى"
+  "you_will_lose_all_the_data_and_wont_be_able_to_log_back_in": "ستفقد جميع البيانات ولن تتمكن من تسجيل الدخول مرة أخرى",
+  "language_picker_title": "اختر اللغة",
+  "language_picker_semantics": "تغيير اللغة",
+  "language_picker_error": "تعذّر تغيير اللغة. يُرجى المحاولة مجددًا.",
+  "care360_service_appointments": "المواعيد"
 }

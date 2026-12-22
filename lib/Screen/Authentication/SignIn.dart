@@ -11,7 +11,6 @@ import 'package:doctro_patient/api/retrofit_Api.dart';
 import 'package:doctro_patient/api/network_api.dart';
 import 'package:doctro_patient/model/login_model.dart';
 import 'package:doctro_patient/Screen/Authentication/phoneverification.dart';
-import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -370,9 +369,6 @@ class _SignInState extends State<SignIn> {
         // Falls back to the legacy email/password path if the token is missing
         // or if sign-in with the custom token fails (e.g. wrong service account project).
         final fbToken = response.data!.firebaseCustomToken;
-        if (kDebugMode) {
-          print('Firebase custom token: ${fbToken != null && fbToken.isNotEmpty ? "present (${fbToken.length} chars)" : "NOT returned by server"}');
-        }
         bool fbSignedIn = false;
         if (fbToken != null && fbToken.isNotEmpty) {
           try {
@@ -383,8 +379,8 @@ class _SignInState extends State<SignIn> {
               photoUrl: response.data!.fullImage ?? '',
               userType: 'patient',
             );
-          } catch (e) {
-            if (kDebugMode) print('signInWithCustomToken error: $e');
+          } catch (_) {
+            if (kDebugMode) print('Care360: Firebase custom-token sign-in failed.');
           }
         }
         if (!fbSignedIn) {
@@ -392,14 +388,9 @@ class _SignInState extends State<SignIn> {
           try {
             final result = await authProvider!.handleSignIn(emailController.text.toString(), passwordController.text.toString());
             if (kDebugMode) print('handleSignIn result: $result');
-          } catch (e) {
-            if (kDebugMode) print('handleSignIn error: $e');
+          } catch (_) {
+            if (kDebugMode) print('Care360: Firebase fallback sign-in failed.');
           }
-        }
-        if (kDebugMode) {
-          final uid = authProvider!.getUserFirebaseId();
-          print('Firebase Auth UID after login: $uid');
-          print('Firebase currentUser: ${FirebaseAuth.instance.currentUser?.uid}');
         }
 
         final verifyValue = response.data!.verify;
@@ -481,7 +472,7 @@ class _SignInState extends State<SignIn> {
   }
 
   getOneSignalToken(appId) async {
-    OneSignal.Debug.setLogLevel(OSLogLevel.info);
+    OneSignal.Debug.setLogLevel(OSLogLevel.none);
 
     OneSignal.initialize(appId);
     // Only the Settings > Enable notifications action requests OS permission.
