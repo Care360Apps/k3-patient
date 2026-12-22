@@ -560,7 +560,6 @@ class _DoctorDetailState extends State<DoctorDetail> with TickerProviderStateMix
                                             onSaved: (dynamic value) {
                                               setState(() {
                                                 hospitalDetailData = value;
-                                                print("$hospitalDetailData");
                                               });
                                             },
                                             onChanged: (HospitalId? newValue) {
@@ -945,7 +944,7 @@ class _DoctorDetailState extends State<DoctorDetail> with TickerProviderStateMix
       "lang": _lang,
     };
     if (mounted) setState(() { loading = true; });
-    print(body);
+    // Do not log patient coordinates.
     try {
       response = await RestClient(RetroApi2().dioData2()).doctorDetailRequest(id, body);
       if (response.success == true && response.data == null) {
@@ -985,9 +984,9 @@ class _DoctorDetailState extends State<DoctorDetail> with TickerProviderStateMix
           }
         });
       }
-    } catch (error, stacktrace) {
+    } catch (error) {
       if (mounted) setState(() { loading = false; });
-      print("Exception occur: $error stackTrace: $stacktrace");
+      debugPrint('Care360: doctor details request failed.');
       return BaseModel()..setException(ServerError.withError(error: error));
     }
     return BaseModel()..data = response;
