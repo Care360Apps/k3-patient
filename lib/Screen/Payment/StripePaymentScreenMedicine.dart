@@ -183,7 +183,7 @@ class _StripePaymentScreenMedicineState extends State<StripePaymentScreenMedicin
       body["pdf"] = MultipartFile.fromFileSync(widget.prescriptionFilePath!, filename: fileName);
     }
     try {
-      print(body);
+      // Do not log a checkout containing payment and address details.
       setState(() {
         Preferences.onLoading(context);
       });

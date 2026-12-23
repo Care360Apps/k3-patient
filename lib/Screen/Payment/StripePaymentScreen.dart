@@ -200,11 +200,11 @@ class _StripePaymentScreenState extends State<StripePaymentScreen> {
       } else {
         Preferences.hideDialog(context);
       }
-    } catch (error, stacktrace) {
+    } catch (error) {
       setState(() {
         Preferences.hideDialog(context);
       });
-      print("Exception occur: $error stackTrace: $stacktrace");
+      debugPrint('Care360: Stripe appointment request failed.');
       return BaseModel()..setException(ServerError.withError(error: error));
     }
     return BaseModel()..data = response;

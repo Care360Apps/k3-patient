@@ -3028,35 +3028,30 @@ class _HomeState extends State<Home> {
           }
           return;
         }
-        if (payload == null || payload['id'] == null) return;
+        if (event.result.actionId == "decline") return;
+        final rawId = payload?['id'];
+        final doctorId = rawId is int ? rawId : rawId is String ? int.tryParse(rawId) : null;
+        if (doctorId == null || doctorId <= 0 ||
+            !SharedPreferenceHelper.getBoolean(Preferences.is_logged_in)) return;
+        final token = await SharedPreferenceHelper.getSecureString(Preferences.auth_token);
+        if (!mounted || token == null || token.trim().isEmpty ||
+            token == 'N_A' || token == 'null' ||
+            !SharedPreferenceHelper.getBoolean(Preferences.is_logged_in)) return;
         if (event.result.actionId == "") {
-        } else if (event.result.actionId == "decline") {
-          setState(() {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => VideoCall(
-                  doctorId: event.notification.additionalData!["id"],
-                  flag: "Cut",
-                ),
-              ),
-            );
-          });
-          setState(() {});
         } else if (event.result.actionId == "accept") {
           Navigator.push(
             context,
             MaterialPageRoute(
               builder: (context) => VideoCall(
-                doctorId: event.notification.additionalData!["id"],
+                doctorId: doctorId,
                 flag: "InComming",
               ),
             ),
           );
         } else {
-          Navigator.pushReplacement(
+          Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => PhoneScreen(event.notification.additionalData)),
+            MaterialPageRoute(builder: (context) => PhoneScreen({...payload!, 'id': doctorId})),
           );
         }
       });
