@@ -57,11 +57,15 @@ class _VideoCallState extends State<VideoCall> {
   @override
   void initState() {
     super.initState();
+    if (widget.flag == "Cut") {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).maybePop();
+      });
+      return;
+    }
     if (widget.appointmentId != null || widget.sessionClient != null) {
       unawaited(_startAppointmentSession());
     } else if (widget.flag == "InComming") {
-      callApiUserProfile();
-    } else if (widget.flag == "Cut") {
       callApiUserProfile();
     } else {
       callApiVideoCallToken();
@@ -380,6 +384,7 @@ class _VideoCallState extends State<VideoCall> {
   }
 
   Future<void> initAgora() async {
+    if (widget.flag == "Cut" || _isDisposed || _isEnding) return;
     final grants = await [Permission.microphone, Permission.camera].request();
     if (!mounted || _isDisposed || _isEnding) return;
     if (grants[Permission.microphone]?.isGranted != true) {
