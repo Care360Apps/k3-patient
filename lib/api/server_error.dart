@@ -143,15 +143,12 @@ class ServerError implements Exception {
         return;
       } else if (error.type == DioExceptionType.badResponse) {
         if (dataMap?['msg'] != null) {
-          print(dataMap?['msg'].toString());
           return Fluttertoast.showToast(msg: '${dataMap?['msg'].toString()}');
         } else if (dataMap?['message'] != null) {
-          print(dataMap?['message'].toString());
           return Fluttertoast.showToast(msg: '${dataMap?['message'].toString()}');
         }
       } else if (error.type == DioExceptionType.unknown) {
         if (dataMap?['msg'] != null) {
-          print(dataMap?['msg'].toString());
           return Fluttertoast.showToast(msg: '${dataMap?['msg'].toString()}');
         }
       } else if (error.type == DioExceptionType.cancel) {

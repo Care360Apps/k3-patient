@@ -70,19 +70,7 @@ class _PhoneScreenState extends State<PhoneScreen> {
                     children: [
                       InkWell(
                         onTap: () {
-                          setState(() {
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => VideoCall(
-                                  doctorId: additionalData!["id"],
-                                  flag: "Cut",
-                                ),
-                              ),
-                            );
-
-                            setState(() {});
-                          });
+                          Navigator.of(context).maybePop();
                         },
                         child: SvgPicture.asset(
                           'assets/icons/Cut.svg',

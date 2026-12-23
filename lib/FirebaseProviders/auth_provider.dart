@@ -96,7 +96,7 @@ class AuthProvider extends ChangeNotifier {
                 'createdAt': DateTime.now().millisecondsSinceEpoch.toString(),
                 FirestoreConstants.chattingWith: null
               });
-              print("UserId ${user.uid} ${FirestoreConstants.id}");
+              // Never log a Firebase user identifier.
 
               User? currentUser = user;
               await prefs.setString(FirestoreConstants.id, currentUser.uid);
@@ -205,9 +205,9 @@ class AuthProvider extends ChangeNotifier {
       _status = Status.authenticated;
       notifyListeners();
       return true;
-    } catch (e) {
+    } catch (_) {
       if (kDebugMode) {
-        print('signInWithCustomToken failed: $e');
+        print('Care360: Firebase custom-token sign-in failed.');
       }
       _status = Status.authenticateError;
       notifyListeners();
@@ -223,7 +223,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       User? user = firebaseAuth.currentUser;
       if (kDebugMode) {
-        print('ensureFirebaseUser: currentUser=${user?.uid}');
+        print('Care360: checking Firebase session.');
       }
 
       // Firebase persists its authenticated session securely. Do not restore it
@@ -243,9 +243,9 @@ class AuthProvider extends ChangeNotifier {
       _ensureFirestoreUserDoc(user.uid);
 
       return true;
-    } catch (e) {
+    } catch (_) {
       if (kDebugMode) {
-        print('ensureFirebaseUser FAILED: $e');
+        print('Care360: Firebase session check failed.');
       }
       return false;
     }
@@ -265,9 +265,9 @@ class AuthProvider extends ChangeNotifier {
       FirestoreConstants.photoUrl: photoUrl == 'N_A' ? '' : photoUrl,
       FirestoreConstants.userType: 'patient',
       FirestoreConstants.userId: appUserId == 'N_A' ? '' : appUserId,
-    }, SetOptions(merge: true)).catchError((e) {
+    }, SetOptions(merge: true)).catchError((_) {
       if (kDebugMode) {
-        print('_ensureFirestoreUserDoc failed (non-fatal): $e');
+        print('Care360: Firebase user profile update unavailable.');
       }
     });
   }
