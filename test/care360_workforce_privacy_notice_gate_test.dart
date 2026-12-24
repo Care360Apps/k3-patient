@@ -15,6 +15,10 @@ void main() {
     expect(WorkforceNoticeGate.approvedUrl(
       'https://privacy.care360apps.com/workforce'), isNotNull);
 
+    const approvedMedic = 'https://medic.care360hms.com/workforce-privacy.html';
+    expect(WorkforceNoticeGate.approvedUrl(approvedMedic).toString(),
+        approvedMedic);
+
     for (final unsafe in [
       '',
       'http://care360apps.com/privacy/workforce',
@@ -24,6 +28,23 @@ void main() {
       'https://staff:password@care360apps.com/privacy/workforce',
       'https://care360apps.com/privacy/workforce#accept',
       'https://care360apps.com/privacy/workforce?token=foo',
+      'http://medic.care360hms.com/workforce-privacy.html',
+      'https://medic.care360hms.com/',
+      'https://medic.care360hms.com/other.html',
+      'https://medic.care360hms.com/other/../workforce-privacy.html',
+      'https://medic.care360hms.com/workforce-privacy.html/',
+      'https://medic.care360hms.com/workforce-privacy.html?',
+      'https://medic.care360hms.com/workforce-privacy.html?token=x',
+      'https://medic.care360hms.com/workforce-privacy.html#',
+      'https://medic.care360hms.com/workforce-privacy.html#accept',
+      'https://medic.care360hms.com:443/workforce-privacy.html',
+      'https://medic.care360hms.com:444/workforce-privacy.html',
+      'https://medic.care360hms.com/%77orkforce-privacy.html',
+      'https://@medic.care360hms.com/workforce-privacy.html',
+      'https://user:secret@medic.care360hms.com/workforce-privacy.html',
+      'https://medic.care360hms.com.evil.test/workforce-privacy.html',
+      'https://other.medic.care360hms.com/workforce-privacy.html',
+      'https://care360hms.com/workforce-privacy.html',
     ]) {
       expect(WorkforceNoticeGate.approvedUrl(unsafe), isNull, reason: unsafe);
     }

@@ -21,7 +21,8 @@ class WorkforceNoticeGate {
   );
 
   static Uri? approvedUrl([String? candidate]) {
-    final uri = Uri.tryParse((candidate ?? configuredUrl).trim());
+    final raw = (candidate ?? configuredUrl).trim();
+    final uri = Uri.tryParse(raw);
     if (uri == null ||
         uri.scheme != 'https' ||
         uri.userInfo.isNotEmpty ||
@@ -31,8 +32,13 @@ class WorkforceNoticeGate {
       return null;
     }
     final host = uri.host.toLowerCase();
-    final ownedByCare360 =
-        host == 'care360apps.com' || host.endsWith('.care360apps.com');
+    // Trust only this owner-approved public notice on the medical host.
+    // Match the original URL, not a normalized URI or a host-wide wildcard.
+    final approvedMedicNotice = raw ==
+        'https://medic.care360hms.com/workforce-privacy.html';
+    final ownedByCare360 = host == 'care360apps.com' ||
+        host.endsWith('.care360apps.com') ||
+        approvedMedicNotice;
     if (!ownedByCare360 ||
         uri.pathSegments.where((segment) => segment.isNotEmpty).isEmpty) {
       return null;
