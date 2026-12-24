@@ -426,5 +426,8 @@
   "courses_purchase": "Comprar",
   "courses_link_missing": "El enlace de compra no está disponible",
   "Yes": "sí",
-  "you_will_lose_all_the_data_and_wont_be_able_to_log_back_in": "Perderás todos los datos y no podrás volver a iniciar sesión"
+  "you_will_lose_all_the_data_and_wont_be_able_to_log_back_in": "Perderás todos los datos y no podrás volver a iniciar sesión",
+  "care360_nearby_title": "Atención más cerca de casa",
+  "care360_nearby_intro": "Encuentre médicos, profesionales y centros de salud cercanos.",
+  "care360_nearby_action": "Buscar atención cercana"
 }

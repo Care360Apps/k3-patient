@@ -432,5 +432,8 @@
   "courses_purchase": "شراء",
   "courses_link_missing": "رابط الشراء غير متوفر",
   "Yes": "نعم",
-  "you_will_lose_all_the_data_and_wont_be_able_to_log_back_in": "ستفقد جميع البيانات ولن تتمكن من تسجيل الدخول مرة أخرى"
+  "you_will_lose_all_the_data_and_wont_be_able_to_log_back_in": "ستفقد جميع البيانات ولن تتمكن من تسجيل الدخول مرة أخرى",
+  "care360_nearby_title": "رعاية صحية أقرب إلى المنزل",
+  "care360_nearby_intro": "ابحث عن الأطباء ومقدمي الرعاية والمرافق الصحية القريبة.",
+  "care360_nearby_action": "ابحث عن رعاية قريبة"
 }

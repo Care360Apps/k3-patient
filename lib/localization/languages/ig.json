@@ -67,5 +67,8 @@
   "care360_dir_pharmacies_description": "Chọta ọrụ ọgwụ dị nso",
   "care360_dir_laboratories_description": "Chọọ ụlọ nyocha na ule dịnụ",
   "care360_workforce_title": "Workforce",
-  "care360_workforce_subtitle": "Ọrụ ahụike na mbanye ọrụ — nlele nnwale"
+  "care360_workforce_subtitle": "Ọrụ ahụike na mbanye ọrụ — nlele nnwale",
+  "care360_nearby_title": "Nlekọta ahụike dị nso n’ụlọ",
+  "care360_nearby_intro": "Chọta ndị dọkịta, ndị na-enye nlekọta na ụlọ ọrụ ahụike dị nso.",
+  "care360_nearby_action": "Chọta nlekọta dị nso"
 }

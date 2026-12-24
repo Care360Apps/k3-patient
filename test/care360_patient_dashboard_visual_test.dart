@@ -48,6 +48,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('Direct care and appointment summary precede promoted content', () {
+    final source = File('lib/Screen/Screens/Home.dart').readAsStringSync();
+    final start = source.indexOf('body: RefreshIndicator(');
+    final hero = source.indexOf('Care360NearbyCareHero(', start);
+    final appointments = source.indexOf('/// Upcoming Appointment ///', start);
+    final services = source.indexOf('Care360PatientServiceGrid(', start);
+    final partner = source.indexOf('Care360PartnerShowcase(', start);
+    expect(start, greaterThanOrEqualTo(0));
+    expect(hero, greaterThan(start));
+    expect(appointments, greaterThan(hero));
+    expect(services, greaterThan(appointments));
+    expect(partner, greaterThan(services));
+  });
+
   test('Home retains old services, real appointments and sponsored section', () {
     final source = File('lib/Screen/Screens/Home.dart').readAsStringSync();
     expect(source, contains('Care360PatientServiceGrid('));
