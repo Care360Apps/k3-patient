@@ -1177,8 +1177,13 @@ class _HomeState extends State<Home> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Container(
+                          Expanded(
                             child: TextButton(
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(48, 48),
+                                alignment: AlignmentDirectional.centerStart,
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                              ),
                               onPressed: () {
                                 _passIsWhere();
                                 SharedPreferenceHelper.getBoolean(Preferences.is_logged_in) == true
@@ -1200,87 +1205,32 @@ class _HomeState extends State<Home> {
                                             },
                                           );
                               },
-                              child: _address == null || _address == ""
-                                  ? Container(
-                                      width: width * 0.6,
-                                      child: RichText(
-                                        overflow: TextOverflow.ellipsis,
-                                        maxLines: 1,
-                                        text: TextSpan(
-                                          children: [
-                                            WidgetSpan(
-                                              alignment: PlaceholderAlignment.middle,
-                                              child: Padding(
-                                                padding: const EdgeInsets.symmetric(horizontal: 10),
-                                                child: Container(
-                                                  height: 20,
-                                                  width: 20,
-                                                  child: SvgPicture.asset(
-                                                    'assets/icons/location.svg',
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            TextSpan(
-                                              text: getTranslated(context, AppString.home_selectAddress).toString(),
-                                              style: Theme.of(context).textTheme.bodyLarge!.copyWith(fontSize: 15),
-                                            ),
-                                            WidgetSpan(
-                                              alignment: PlaceholderAlignment.middle,
-                                              child: Padding(
-                                                padding: const EdgeInsets.symmetric(horizontal: 5),
-                                                child: Icon(
-                                                  Icons.keyboard_arrow_down,
-                                                  size: 25,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    )
-                                  : Container(
-                                      width: width * 0.6,
-                                      child: RichText(
-                                        overflow: TextOverflow.ellipsis,
-                                        maxLines: 1,
-                                        text: TextSpan(
-                                          children: [
-                                            WidgetSpan(
-                                              alignment: PlaceholderAlignment.middle,
-                                              child: Padding(
-                                                padding: const EdgeInsets.symmetric(horizontal: 10),
-                                                child: Container(
-                                                  height: 20,
-                                                  width: 20,
-                                                  child: SvgPicture.asset(
-                                                    'assets/icons/location.svg',
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            TextSpan(
-                                              text: '$_address',
-                                              style: Theme.of(context).textTheme.bodyLarge!.copyWith(fontSize: 15),
-                                            ),
-                                            WidgetSpan(
-                                              alignment: PlaceholderAlignment.middle,
-                                              child: Padding(
-                                                padding: const EdgeInsets.symmetric(horizontal: 5),
-                                                child: Icon(
-                                                  Icons.keyboard_arrow_down,
-                                                  size: 25,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
+                              child: Row(
+                                children: [
+                                  SvgPicture.asset(
+                                    'assets/icons/location.svg', height: 20, width: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: Text(
+                                    _address == null || _address == ""
+                                        ? getTranslated(context, AppString.home_selectAddress).toString()
+                                        : _address!,
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      color: Color(0xFF123E4D),
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
                                     ),
+                                  )),
+                                  const Icon(Icons.keyboard_arrow_down,
+                                    color: Color(0xFF123E4D), size: 22),
+                                ],
+                              ),
                             ),
                           ),
                           Container(
-                            padding: EdgeInsets.only(right: 10, left: 10),
+                            padding: const EdgeInsetsDirectional.only(end: 6),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -1288,6 +1238,7 @@ class _HomeState extends State<Home> {
                                   clipBehavior: Clip.none,
                                   children: [
                                     IconButton(
+                                      tooltip: getTranslated(context, AppString.cart_title).toString(),
                                       onPressed: () {
                                         Navigator.pushNamed(context, 'AddToCart')
                                             .then((_) => _loadCartCount());
@@ -1313,6 +1264,7 @@ class _HomeState extends State<Home> {
                                   ],
                                 ),
                                 IconButton(
+                                  tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
                                   onPressed: () {
                                     _scaffoldKey.currentState!.openDrawer();
                                   },
@@ -1332,16 +1284,9 @@ class _HomeState extends State<Home> {
                       padding: const EdgeInsets.symmetric(horizontal: 15),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: Palette.white,
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(30),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Palette.black.withOpacity(0.1),
-                              blurRadius: 5,
-                            )
-                          ],
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFD4E5E2)),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -1351,9 +1296,9 @@ class _HomeState extends State<Home> {
                             onChanged: onSearchTextChanged,
                             decoration: InputDecoration(
                               hintText: getTranslated(context, AppString.home_searchDoctor).toString(),
-                              hintStyle: TextStyle(
-                                fontSize: width * 0.04,
-                                color: Palette.dark_blue,
+                              hintStyle: const TextStyle(
+                                fontSize: 14,
+                                color: Color(0xFF405E66),
                               ),
                               suffixIcon: Padding(
                                 padding: const EdgeInsets.all(12),
@@ -1380,57 +1325,13 @@ class _HomeState extends State<Home> {
                   FocusScope.of(context).requestFocus(new FocusNode());
                 },
                 child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                        if (SharedPreferenceHelper.getBoolean(Preferences.is_logged_in) == true &&
-                            SharedPreferenceHelper.peekSecureString(Preferences.auth_token) != null)
-                          Care360PartnerShowcase(
-                            slides: _partnerSlides(),
-                            showGuideButton: false,
-                          ),
                         Care360NearbyCareHero(
                           onExplore: () => Navigator.pushNamed(context, 'MapView'),
                         ),
-                        Care360PatientServiceGrid(
-                          onOpen: (destination) {
-                            switch (destination) {
-                              case Care360ServiceDestination.hospitals:
-                                Navigator.pushNamed(context, 'Hospitals');
-                                break;
-                              case Care360ServiceDestination.doctors:
-                                Navigator.pushNamed(context, 'Treatment');
-                                break;
-                              case Care360ServiceDestination.providers:
-                                Navigator.pushNamed(context, 'FindProviders');
-                                break;
-                              case Care360ServiceDestination.pharmacies:
-                                Navigator.pushNamed(context, 'AllPharamacy');
-                                break;
-                              case Care360ServiceDestination.laboratories:
-                                Navigator.pushNamed(context, 'Laboratory');
-                                break;
-                              case Care360ServiceDestination.appointments:
-                                Navigator.pushNamed(
-                                  context, _hasAuthToken() ? 'Appointment' : 'SignIn');
-                                break;
-                            }
-                          },
-                        ),
-                        Care360WorkforceHomeTile(
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => const Care360WorkforceLanding(),
-                            ),
-                          ),
-                        ),
-                        if (SharedPreferenceHelper.getBoolean(Preferences.is_logged_in) == true &&
-                            SharedPreferenceHelper.peekSecureString(Preferences.auth_token) != null) ...[
-                          const Care360GuideShortcut(),
-
-                        ],
-                        const Care360Discovery(),
                         /// Upcoming Appointment ///
                         upcomingAppointment.length != 0
                             ? Column(
@@ -1752,12 +1653,57 @@ class _HomeState extends State<Home> {
                               )
                             : SizedBox(),
 
+                        Care360PatientServiceGrid(
+                          onOpen: (destination) {
+                            switch (destination) {
+                              case Care360ServiceDestination.hospitals:
+                                Navigator.pushNamed(context, 'Hospitals');
+                                break;
+                              case Care360ServiceDestination.doctors:
+                                Navigator.pushNamed(context, 'Treatment');
+                                break;
+                              case Care360ServiceDestination.providers:
+                                Navigator.pushNamed(context, 'FindProviders');
+                                break;
+                              case Care360ServiceDestination.pharmacies:
+                                Navigator.pushNamed(context, 'AllPharamacy');
+                                break;
+                              case Care360ServiceDestination.laboratories:
+                                Navigator.pushNamed(context, 'Laboratory');
+                                break;
+                              case Care360ServiceDestination.appointments:
+                                Navigator.pushNamed(
+                                  context, _hasAuthToken() ? 'Appointment' : 'SignIn');
+                                break;
+                            }
+                          },
+                        ),
+                        Care360WorkforceHomeTile(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const Care360WorkforceLanding(),
+                            ),
+                          ),
+                        ),
+                        if (SharedPreferenceHelper.getBoolean(Preferences.is_logged_in) == true &&
+                            SharedPreferenceHelper.peekSecureString(Preferences.auth_token) != null) ...[
+                          const Care360GuideShortcut(),
+
+                        ],
+                        const Care360Discovery(),
+                        if (SharedPreferenceHelper.getBoolean(Preferences.is_logged_in) == true &&
+                            SharedPreferenceHelper.peekSecureString(Preferences.auth_token) != null)
+                          Care360PartnerShowcase(
+                            slides: _partnerSlides(),
+                            showGuideButton: false,
+                          ),
                         SizedBox(
                           height: 4,
                         ),
 
-                        // Single patient-only placement above; no duplicate
-                        // autoplay banner below the appointment summary.
+                        // Single authenticated partner placement after the
+                        // patient's direct care and appointment tasks.
                         const SizedBox(height: 10),
 
                         /// Treatments (Categories) ///

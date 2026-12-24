@@ -67,5 +67,8 @@
   "care360_dir_pharmacies_description": "Nemo ayyukan magunguna a kusa",
   "care360_dir_laboratories_description": "Nemo dakunan gwaje-gwaje da gwaje-gwajensu",
   "care360_workforce_title": "Workforce",
-  "care360_workforce_subtitle": "Ayyukan lafiya da daukar ma'aikata — samfotin gwaji"
+  "care360_workforce_subtitle": "Ayyukan lafiya da daukar ma'aikata — samfotin gwaji",
+  "care360_nearby_title": "Kula da lafiya kusa da gida",
+  "care360_nearby_intro": "Nemo likitoci, masu ba da kulawa da cibiyoyin lafiya a kusa.",
+  "care360_nearby_action": "Nemo kulawa a kusa"
 }

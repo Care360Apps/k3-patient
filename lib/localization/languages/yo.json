@@ -67,5 +67,8 @@
   "care360_dir_pharmacies_description": "Wá àwọn iṣẹ́ oògùn nítòsí",
   "care360_dir_laboratories_description": "Wá yàrá ìdánwò àti ìdánwò tó wà",
   "care360_workforce_title": "Workforce",
-  "care360_workforce_subtitle": "Iṣẹ́ ìlera àti ìgbàṣeṣẹ́ — àwòkọ́ṣe ìdánwò"
+  "care360_workforce_subtitle": "Iṣẹ́ ìlera àti ìgbàṣeṣẹ́ — àwòkọ́ṣe ìdánwò",
+  "care360_nearby_title": "Ìtọ́jú ìlera tó sún mọ́ ilé",
+  "care360_nearby_intro": "Wá àwọn dókítà, olùpèsè ìtọ́jú àti ilé ìlera tó wà nítòsí.",
+  "care360_nearby_action": "Wá ìtọ́jú nítòsí"
 }

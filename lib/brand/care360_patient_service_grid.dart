@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'care360_navigation_copy.dart';
+import 'care360_dashboard_style.dart';
 
 /// Existing Patient destinations, not additional APIs or clinical privileges.
 enum Care360ServiceDestination {
@@ -23,7 +24,6 @@ class Care360PatientServiceGrid extends StatelessWidget {
   final ValueChanged<Care360ServiceDestination> onOpen;
 
   static const _navy = Color(0xFF123E4D);
-  static const _teal = Color(0xFF087D76);
 
   static const _services = <_ServiceItem>[
     _ServiceItem(Care360ServiceDestination.hospitals, 'Hospitals',
@@ -43,7 +43,7 @@ class Care360PatientServiceGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -52,7 +52,7 @@ class Care360PatientServiceGrid extends StatelessWidget {
                 'Explore healthcare'),
             key: const Key('care360-services-heading'),
             style: const TextStyle(
-              color: _navy, fontSize: 24, fontWeight: FontWeight.w800,
+              color: _navy, fontSize: 22, fontWeight: FontWeight.w800,
               height: 1.15,
             ),
           ),
@@ -74,55 +74,16 @@ class Care360PatientServiceGrid extends StatelessWidget {
               spacing: gap, runSpacing: gap,
               children: _services.map((service) => SizedBox(
                 width: cardWidth,
-                child: Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    key: Key('care360-service-'+service.destination.name),
-                    onTap: () => onOpen(service.destination),
-                    child: Ink(
-                      decoration: BoxDecoration(
-                        border: Border.all(color: const Color(0xFFDCE8E6)),
-                        borderRadius: BorderRadius.circular(20),
-                        gradient: const LinearGradient(
-                          colors: [Colors.white, Color(0xFFF3F9F8)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(children: [
-                              Container(
-                                width: 44, height: 44,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFDDF2EC),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Icon(service.icon, color: _teal, size: 24),
-                              ),
-                              const Spacer(),
-                              const Icon(Icons.arrow_forward_rounded, size: 18, color: _teal),
-                            ]),
-                            const SizedBox(height: 14),
-                            Text(care360NavigationText(context, 'care360_service_${service.destination.name}', service.title), style: const TextStyle(
-                              color: _navy, fontWeight: FontWeight.w800,
-                              fontSize: 16, height: 1.25,
-                            )),
-                            const SizedBox(height: 5),
-                            Text(care360NavigationText(context, 'care360_service_${service.destination.name}_description', service.subtitle), style: const TextStyle(
-                              color: Color(0xFF405E66), fontSize: 13, height: 1.35,
-                            )),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                child: Care360DashboardActionTile(
+                  actionKey: Key('care360-service-'+service.destination.name),
+                  title: care360NavigationText(context,
+                    'care360_service_${service.destination.name}', service.title),
+                  subtitle: care360NavigationText(context,
+                    'care360_service_${service.destination.name}_description',
+                    service.subtitle),
+                  icon: service.icon,
+                  compact: columns == 1,
+                  onTap: () => onOpen(service.destination),
                 ),
               )).toList(),
             );

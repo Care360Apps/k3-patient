@@ -33,7 +33,11 @@ void main() {
       ),
     ));
     await tester.pump();
-    expect(find.byKey(const Key('home-find-nearby-care')), findsOneWidget);
+    final target = find.byKey(const Key('home-find-nearby-care'));
+    expect(target, findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+    expect(find.text('Find nearby care'), findsOneWidget);
+    expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
     expect(tester.takeException(), isNull);
   });
 }

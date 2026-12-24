@@ -67,5 +67,8 @@
   "care360_dir_pharmacies_description": "Trouver des pharmacies à proximité",
   "care360_dir_laboratories_description": "Rechercher des laboratoires et des examens",
   "care360_workforce_title": "Workforce",
-  "care360_workforce_subtitle": "Emplois et recrutement en santé — aperçu pilote"
+  "care360_workforce_subtitle": "Emplois et recrutement en santé — aperçu pilote",
+  "care360_nearby_title": "Des soins plus près de chez vous",
+  "care360_nearby_intro": "Trouvez des médecins, des soignants et des établissements à proximité.",
+  "care360_nearby_action": "Trouver des soins à proximité"
 }
