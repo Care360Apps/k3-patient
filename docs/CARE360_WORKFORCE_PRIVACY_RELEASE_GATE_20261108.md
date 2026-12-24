@@ -19,6 +19,9 @@ Workforce candidate/employer registration previously requested acceptance of a "
 - Server-side enforce published notice version and consent-record audit independently of the client, verify organization and candidate credentials, and require a separate positive candidate visibility opt-in.
 - Keep public registration OFF until backend security, migration and healthcare/legal compliance signoffs are complete.
 
+## Approved published notice (2026-12-24)
+The owner confirmed `https://medic.care360hms.com/workforce-privacy.html` with version `workforce-2026-11-21-v1`. The deployed public status and notice agreed on that pair. Build and runtime validators support this exact additional URL; no other page or subdomain on `care360hms.com` is trusted. Supply the verified URL and version as the existing protected release workflow variables; the app must still match the server-advertised notice exactly. The separate Workforce controls and deployment, consent, security and live-test gates remain unchanged. This is not a production activation or deployment record.
+
 ## Test evidence
 `test/care360_workforce_privacy_notice_gate_test.dart` checks safe/unsafe notice URL handling, role-specific data summaries, disabled consent/signup and API fail-closed behavior. It is included in the pinned public synthetic Flutter suite. Tests must finish green before this draft is considered verified.
 

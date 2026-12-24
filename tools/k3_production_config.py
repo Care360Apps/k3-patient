@@ -91,8 +91,12 @@ def prepare(platform: str, source: Path, target: Path, api_url: str,
     if required or notice_url or notice_version:
         u = urlsplit(notice_url)
         host = (u.hostname or "").lower()
+        # The owner-approved live notice has one exact URL on the medical host.
+        # Do not grant trust to its other pages, subdomains or URL variants.
+        approved_medic_notice = notice_url == "https://medic.care360hms.com/workforce-privacy.html"
         if (u.scheme != "https" or
-                not (host == "care360apps.com" or host.endswith(".care360apps.com")) or
+                not (host == "care360apps.com" or host.endswith(".care360apps.com")
+                     or approved_medic_notice) or
                 u.port not in (None, 443) or u.username is not None or
                 u.password is not None or u.query or u.fragment or
                 not u.path.strip("/") or

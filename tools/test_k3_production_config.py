@@ -60,6 +60,57 @@ class ProductionConfigTests(unittest.TestCase):
                 production.prepare("android", source, target, api, "care360production")
                 self.assertEqual(json.loads(target.read_text())["K3_WORKFORCE_PILOT"], "false")
 
+    def test_approved_medic_notice_is_exact_and_version_remains_required(self):
+        with tempfile.TemporaryDirectory() as d:
+            source = Path(d) / "google-services.json"
+            source.write_text(json.dumps({
+                "project_info": {"project_id": "care360production", "project_number": "12345678"},
+                "client": [{"client_info": {"mobilesdk_app_id": "1:123:android:1",
+                            "android_client_info": {"package_name": "com.cnu.patient"}},
+                            "api_key": [{"current_key": "fake-for-unit-testing"}]}],
+            }))
+            notice = "https://medic.care360hms.com/workforce-privacy.html"
+            version = "workforce-2026-11-21-v1"
+            api = "https://medic.care360hms.com/api/"
+            target = Path(d) / "enabled.json"
+            env = {"K3_ENABLE_WORKFORCE_IN_BUILD": "true",
+                   "K3_REQUIRE_WORKFORCE_NOTICE": "true",
+                   "K3_WORKFORCE_PRIVACY_NOTICE_URL": notice,
+                   "K3_WORKFORCE_PRIVACY_NOTICE_VERSION": version}
+            with patch.dict("os.environ", env):
+                production.prepare("android", source, target, api, "care360production")
+            vals = json.loads(target.read_text())
+            self.assertEqual(vals["K3_WORKFORCE_PRIVACY_NOTICE_URL"], notice)
+            self.assertEqual(vals["K3_WORKFORCE_PRIVACY_NOTICE_VERSION"], version)
+            self.assertEqual(vals["K3_WORKFORCE_PILOT"], "true")
+            rejected = [
+                ("http://medic.care360hms.com/workforce-privacy.html", version),
+                ("https://medic.care360hms.com/", version),
+                ("https://medic.care360hms.com/other.html", version),
+                ("https://medic.care360hms.com/other/../workforce-privacy.html", version),
+                (notice + "/", version), (notice + "?", version),
+                (notice + "?token=x", version), (notice + "#", version),
+                (notice + "#accept", version),
+                ("https://medic.care360hms.com:443/workforce-privacy.html", version),
+                ("https://medic.care360hms.com:444/workforce-privacy.html", version),
+                ("https://medic.care360hms.com/%77orkforce-privacy.html", version),
+                ("https://@medic.care360hms.com/workforce-privacy.html", version),
+                ("https://user:secret@medic.care360hms.com/workforce-privacy.html", version),
+                ("https://medic.care360hms.com.evil.test/workforce-privacy.html", version),
+                ("https://other.medic.care360hms.com/workforce-privacy.html", version),
+                ("https://care360hms.com/workforce-privacy.html", version),
+                (notice, ""), (notice, "invalid version"),
+            ]
+            for url, notice_version in rejected:
+                with self.subTest(url=url, version=notice_version):
+                    with patch.dict("os.environ", dict(env,
+                            K3_WORKFORCE_PRIVACY_NOTICE_URL=url,
+                            K3_WORKFORCE_PRIVACY_NOTICE_VERSION=notice_version)):
+                        blocked = Path(d) / "blocked.json"
+                        with self.assertRaisesRegex(ValueError, "Approved Workforce notice URL and version required"):
+                            production.prepare("android", source, blocked, api, "care360production")
+                        self.assertFalse(blocked.exists())
+
     def test_android_config_uses_exact_patient_app(self):
         with tempfile.TemporaryDirectory() as d:
             source = Path(d) / "google-services.json"
